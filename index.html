@@ -30,27 +30,30 @@
 
     /* شاشة الدخول بملء الشاشة مع خلفية المنتجات المبعثرة */
     #loginScreen {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      position: relative;
-      background-image: url('526c7f-5-backup.jpg');
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  position: relative;
+  background-image: url('./assets/grocery-pattern.jpg');
+  background-size: 320px 320px;
+  background-repeat: repeat;
+  background-color: #0d5351;
+}
 
-    /* طبقة تظليل داكنة لضمان وضوح النص وقراءة الحقول */
-    #loginScreen::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(13, 83, 81, 0.55) 0%, rgba(10, 40, 42, 0.88) 100%);
-      z-index: 1;
-    }
-
+#loginScreen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    165deg,
+    rgba(13, 83, 81, 0.72) 0%,
+    rgba(15, 118, 110, 0.62) 50%,
+    rgba(15, 23, 42, 0.82) 100%
+  );
+  z-index: 1;
+}
     .login-container {
       position: relative;
       z-index: 2;
