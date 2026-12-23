@@ -1,517 +1,199 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>طلبات الأسرة - Family Requests</title>
-  <style>
-    :root {
-      --bg: #f5f7fb;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --border: #d1d5db;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --warn: #d97706;
+<script>
+(() => {
+  const STORAGE_KEYS = {
+    requests: 'family_requests_items_v1',
+    categories: 'family_requests_categories_v1',
+    assignees: 'family_requests_assignees_v1'
+  };
+
+  const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة'];
+  const DEFAULT_ASSIGNEES = ['الأب', 'الأم'];
+
+  const el = {
+    title: document.getElementById('taskTitle'),
+    category: document.getElementById('taskCategory'),
+    newCategoryInput: document.getElementById('newCategoryInput'),
+    addCategoryBtn: document.getElementById('addCategoryBtn'),
+    urgency: document.getElementById('taskUrgency'),
+    assignee: document.getElementById('taskAssignee'),
+    newAssigneeInput: document.getElementById('newAssigneeInput'),
+    addAssigneeBtn: document.getElementById('addAssigneeBtn'),
+    reminder: document.getElementById('taskReminder'),
+    reminderEnabled: document.getElementById('taskReminderEnabled'),
+    form: document.querySelector('form') || document.body
+  };
+
+  function readJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJSON(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+
+  function renderSelectOptions(selectEl, items, selectedValue = '', includeEmpty = false) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+
+    if (includeEmpty) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'غير محدد';
+      selectEl.appendChild(emptyOpt);
     }
 
-    * {
-      box-sizing: border-box;
+    items.forEach((item) => {
+      const opt = document.createElement('option');
+      opt.value = item;
+      opt.textContent = item;
+      selectEl.appendChild(opt);
+    });
+
+    if (selectedValue && items.includes(selectedValue)) {
+      selectEl.value = selectedValue;
+    }
+  }
+
+  function initLists() {
+    const categories = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+    const assignees = readJSON(STORAGE_KEYS.assignees, DEFAULT_ASSIGNEES);
+
+    renderSelectOptions(el.category, categories, categories[0] || '');
+    renderSelectOptions(el.assignee, assignees, '', true);
+  }
+
+  function addCustomOption(inputEl, storageKey, selectEl, includeEmpty = false) {
+    if (!inputEl) return;
+    const value = inputEl.value.trim();
+    if (!value) return;
+
+    const current = readJSON(storageKey, []);
+    if (!current.includes(value)) {
+      current.push(value);
+      writeJSON(storageKey, current);
     }
 
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
+    renderSelectOptions(selectEl, current, value, includeEmpty);
+    inputEl.value = '';
+  }
+
+  function getRequests() {
+    return readJSON(STORAGE_KEYS.requests, []);
+  }
+
+  function saveRequests(list) {
+    writeJSON(STORAGE_KEYS.requests, list);
+  }
+
+  function ensureListContainer() {
+    let container = document.getElementById('requestsList');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'requestsList';
+      container.style.marginTop = '16px';
+      el.form.appendChild(container);
+    }
+    return container;
+  }
+
+  function renderRequests() {
+    const container = ensureListContainer();
+    const requests = getRequests();
+
+    if (!requests.length) {
+      container.innerHTML = '<p>لا توجد طلبات محفوظة بعد.</p>';
+      return;
     }
 
-    .container {
-      max-width: 760px;
-      margin: 0 auto;
-    }
+    container.innerHTML = requests.map((req) => {
+      const reminderText = req.reminderEnabled && req.reminderAt
+        ? `⏰ ${req.reminderAt.replace('T', ' ')}`
+        : 'بدون تنبيه';
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.35rem;
-    }
-
-    .subtitle {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    @media (min-width: 640px) {
-      .grid-2 {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 4px;
-      font-size: 0.92rem;
-    }
-
-    input,
-    select,
-    button {
-      font: inherit;
-    }
-
-    input[type="text"],
-    input[type="datetime-local"],
-    select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #fff;
-      color: var(--text);
-    }
-
-    .inline-add {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .inline-add input {
-      flex: 1;
-    }
-
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      font-weight: 500;
-    }
-
-    .checkbox-row input {
-      width: auto;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    button {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      cursor: pointer;
-      font-weight: 600;
-      background: var(--primary);
-      color: #fff;
-    }
-
-    button:hover {
-      background: var(--primary-dark);
-    }
-
-    button.secondary {
-      background: #e5e7eb;
-      color: var(--text);
-    }
-
-    button.secondary:hover {
-      background: #d1d5db;
-    }
-
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    button.success {
-      background: var(--success);
-      color: #fff;
-    }
-
-    .task-item {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
-    }
-
-    .task-item.done {
-      opacity: 0.72;
-      background: #f9fafb;
-    }
-
-    .task-title {
-      font-weight: 700;
-      font-size: 1rem;
-      margin-bottom: 4px;
-    }
-
-    .task-item.done .task-title {
-      text-decoration: line-through;
-    }
-
-    .meta {
-      font-size: 0.86rem;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: #e5e7eb;
-      color: var(--text);
-    }
-
-    .badge.important {
-      background: #fef3c7;
-      color: #92400e;
-    }
-
-    .badge.urgent {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .hidden-file {
-      display: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="card">
-      <h1>طلبات الأسرة</h1>
-      <p class="subtitle">إدارة المهام والفئات والمسؤولين والتنبيهات مع حفظ محلي ونسخ احتياطي JSON</p>
-    </div>
-
-    <form id="requestForm" class="card grid">
-      <div>
-        <label for="taskTitle">عنوان الطلب</label>
-        <input id="taskTitle" type="text" placeholder="مثال: شراء حليب وخبز" required />
-      </div>
-
-      <div class="grid grid-2">
-        <div>
-          <label for="taskCategory">الفئة</label>
-          <select id="taskCategory"></select>
-          <div class="inline-add">
-            <input id="newCategoryInput" type="text" placeholder="إضافة فئة جديدة..." />
-            <button type="button" id="addCategoryBtn" class="secondary">إضافة فئة</button>
+      return `
+        <div data-id="${req.id}" style="border:1px solid #ccc;border-radius:8px;padding:10px;margin-bottom:8px;">
+          <div><strong>${escapeHtml(req.title)}</strong></div>
+          <div>الفئة: ${escapeHtml(req.category || '-')} | الأولوية: ${escapeHtml(req.urgency || 'normal')}</div>
+          <div>المسؤول: ${escapeHtml(req.assignee || 'غير محدد')} | ${escapeHtml(reminderText)}</div>
+          <div style="margin-top:6px;">
+            <button type="button" data-action="toggle" data-id="${req.id}">${req.done ? 'إعادة فتح' : 'تم التنفيذ'}</button>
+            <button type="button" data-action="delete" data-id="${req.id}">حذف</button>
           </div>
         </div>
+      `;
+    }).join('');
+  }
 
-        <div>
-          <label for="taskUrgency">الأولوية</label>
-          <select id="taskUrgency">
-            <option value="normal">عادي</option>
-            <option value="important">مهم</option>
-            <option value="urgent">عاجل</option>
-          </select>
-        </div>
-      </div>
+  function escapeHtml(str) {
+    return String(str)
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
 
-      <div class="grid grid-2">
-        <div>
-          <label for="taskAssignee">المسؤول عن التنفيذ</label>
-          <select id="taskAssignee"></select>
-          <div class="inline-add">
-            <input id="newAssigneeInput" type="text" placeholder="إضافة فرد من الأسرة..." />
-            <button type="button" id="addAssigneeBtn" class="secondary">إضافة مسؤول</button>
-          </div>
-        </div>
+  function createSaveButtonIfMissing() {
+    let btn = document.getElementById('saveRequestBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'saveRequestBtn';
+      btn.textContent = 'حفظ الطلب';
+      btn.style.marginTop = '10px';
+      el.form.appendChild(btn);
+    }
+    return btn;
+  }
 
-        <div>
-          <label for="taskReminder">التنبيه (تاريخ ووقت)</label>
-          <input id="taskReminder" type="datetime-local" />
-          <label class="checkbox-row" for="taskReminderEnabled">
-            <input id="taskReminderEnabled" type="checkbox" />
-            تفعيل التنبيه
-          </label>
-        </div>
-      </div>
+  function handleSaveRequest() {
+    const title = (el.title?.value || '').trim();
+    if (!title) {
+      alert('يرجى إدخال عنوان الطلب');
+      el.title?.focus();
+      return;
+    }
 
-      <div class="actions">
-        <button type="submit" id="saveRequestBtn">حفظ الطلب</button>
-        <button type="button" id="exportJsonBtn" class="secondary">تصدير JSON</button>
-        <button type="button" id="importJsonBtn" class="secondary">استيراد JSON</button>
-        <input id="importFileInput" type="file" accept="application/json" class="hidden-file" />
-      </div>
-    </form>
+    const reminderEnabled = Boolean(el.reminderEnabled?.checked);
+    const reminderAt = el.reminder?.value || '';
 
-    <div class="card">
-      <div class="filters">
-        <select id="filterStatus" style="max-width: 180px;">
-          <option value="all">كل الطلبات</option>
-          <option value="open">قيد التنفيذ</option>
-          <option value="done">مكتملة</option>
-        </select>
-        <select id="filterAssignee" style="max-width: 200px;">
-          <option value="">كل المسؤولين</option>
-        </select>
-      </div>
-      <div id="requestsList"></div>
-    </div>
-  </div>
+    const newRequest = {
+      id: String(Date.now()),
+      title,
+      category: el.category?.value || '',
+      urgency: el.urgency?.value || 'normal',
+      assignee: el.assignee?.value || '',
+      reminderEnabled,
+      reminderAt,
+      notified: false,
+      done: false,
+      createdAt: new Date().toISOString()
+    };
 
-  <script>
-    (() => {
-      const STORAGE_KEYS = {
-        requests: 'family_requests_items_v1',
-        categories: 'family_requests_categories_v1',
-        assignees: 'family_requests_assignees_v1'
-      };
+    const requests = getRequests();
+    requests.unshift(newRequest);
+    saveRequests(requests);
 
-      const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة'];
-      const DEFAULT_ASSIGNEES = ['الأب', 'الأم'];
+    el.title.value = '';
+    if (el.reminder) el.reminder.value = '';
+    if (el.reminderEnabled) el.reminderEnabled.checked = false;
 
-      const URGENCY_LABELS = {
-        normal: 'عادي',
-        important: 'مهم',
-        urgent: 'عاجل'
-      };
+    renderRequests();
+  }
 
-      const el = {
-        form: document.getElementById('requestForm'),
-        title: document.getElementById('taskTitle'),
-        category: document.getElementById('taskCategory'),
-        newCategoryInput: document.getElementById('newCategoryInput'),
-        addCategoryBtn: document.getElementById('addCategoryBtn'),
-        urgency: document.getElementById('taskUrgency'),
-        assignee: document.getElementById('taskAssignee'),
-        newAssigneeInput: document.getElementById('newAssigneeInput'),
-        addAssigneeBtn: document.getElementById('addAssigneeBtn'),
-        reminder: document.getElementById('taskReminder'),
-        reminderEnabled: document.getElementById('taskReminderEnabled'),
-        exportBtn: document.getElementById('exportJsonBtn'),
-        importBtn: document.getElementById('importJsonBtn'),
-        importFile: document.getElementById('importFileInput'),
-        filterStatus: document.getElementById('filterStatus'),
-        filterAssignee: document.getElementById('filterAssignee'),
-        list: document.getElementById('requestsList')
-      };
+  function checkReminders() {
+    const now = Date.now();
+    const requests = getRequests();
+    let changed = false;
 
-      function isCapacitorNative() {
-        return Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-      }
-
-      async function cleanupServiceWorkersInNative() {
-        if (!isCapacitorNative() || !('serviceWorker' in navigator)) return;
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.unregister()));
-        } catch {
-          // تجاهل أي خطأ في بيئة WebView
-        }
-      }
-
-      function readJSON(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch {
-          return fallback;
-        }
-      }
-
-      function writeJSON(key, value) {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replaceAll('"', '&quot;');
-      }
-
-      function renderSelectOptions(selectEl, items, selectedValue = '', options = {}) {
-        if (!selectEl) return;
-        const { includeEmpty = false, emptyLabel = 'غير محدد' } = options;
-        selectEl.innerHTML = '';
-
-        if (includeEmpty) {
-          const emptyOpt = document.createElement('option');
-          emptyOpt.value = '';
-          emptyOpt.textContent = emptyLabel;
-          selectEl.appendChild(emptyOpt);
-        }
-
-        items.forEach((item) => {
-          const opt = document.createElement('option');
-          opt.value = item;
-          opt.textContent = item;
-          selectEl.appendChild(opt);
-        });
-
-        if (selectedValue && items.includes(selectedValue)) {
-          selectEl.value = selectedValue;
-        }
-      }
-
-      function initLists() {
-        const categories = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-        const assignees = readJSON(STORAGE_KEYS.assignees, DEFAULT_ASSIGNEES);
-
-        writeJSON(STORAGE_KEYS.categories, categories);
-        writeJSON(STORAGE_KEYS.assignees, assignees);
-
-        renderSelectOptions(el.category, categories, categories[0] || '');
-        renderSelectOptions(el.assignee, assignees, '', { includeEmpty: true, emptyLabel: 'غير محدد' });
-        renderSelectOptions(el.filterAssignee, assignees, el.filterAssignee.value, {
-          includeEmpty: true,
-          emptyLabel: 'كل المسؤولين'
-        });
-      }
-
-      function addCustomOption(inputEl, storageKey, onUpdated) {
-        const value = (inputEl?.value || '').trim();
-        if (!value) return;
-
-        const current = readJSON(storageKey, []);
-        if (!current.includes(value)) {
-          current.push(value);
-          writeJSON(storageKey, current);
-        }
-
-        inputEl.value = '';
-        onUpdated(current, value);
-      }
-
-      function getRequests() {
-        return readJSON(STORAGE_KEYS.requests, []);
-      }
-
-      function saveRequests(requests) {
-        writeJSON(STORAGE_KEYS.requests, requests);
-      }
-
-      function renderRequests() {
-        const statusFilter = el.filterStatus.value;
-        const assigneeFilter = el.filterAssignee.value;
-
-        const requests = getRequests().filter((req) => {
-          if (statusFilter === 'open' && req.done) return false;
-          if (statusFilter === 'done' && !req.done) return false;
-          if (assigneeFilter && req.assignee !== assigneeFilter) return false;
-          return true;
-        });
-
-        if (!requests.length) {
-          el.list.innerHTML = '<p class="subtitle">لا توجد طلبات مطابقة للعرض.</p>';
-          return;
-        }
-
-        el.list.innerHTML = requests.map((req) => {
-          const urgencyKey = req.urgency || 'normal';
-          const urgencyText = URGENCY_LABELS[urgencyKey] || urgencyKey;
-          const reminderText = req.reminderEnabled && req.reminderAt
-            ? `تنبيه: ${req.reminderAt.replace('T', ' ')}`
-            : 'بدون تنبيه';
-
-          return `
-            <div class="task-item ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}">
-              <div class="task-title">${escapeHtml(req.title)}</div>
-              <div class="meta">
-                <span class="badge ${escapeHtml(urgencyKey)}">${escapeHtml(urgencyText)}</span>
-                <span>الفئة: ${escapeHtml(req.category || 'غير محدد')}</span>
-                <span>المسؤول: ${escapeHtml(req.assignee || 'غير محدد')}</span>
-                <span>${escapeHtml(reminderText)}</span>
-              </div>
-              <div class="actions">
-                <button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">
-                  ${req.done ? 'إعادة فتح' : 'تم التنفيذ'}
-                </button>
-                <button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">
-                  حذف
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function handleSubmit(e) {
-        e.preventDefault();
-        const title = (el.title.value || '').trim();
-        if (!title) {
-          alert('يرجى إدخال عنوان الطلب');
-          el.title.focus();
-          return;
-        }
-
-        const newRequest = {
-          id: String(Date.now()),
-          title,
-          category: el.category.value || '',
-          urgency: el.urgency.value || 'normal',
-          assignee: el.assignee.value || '',
-          reminderEnabled: Boolean(el.reminderEnabled.checked),
-          reminderAt: el.reminder.value || '',
-          notified: false,
-          done: false,
-          createdAt: new Date().toISOString()
-        };
-
-        const requests = getRequests();
-        requests.unshift(newRequest);
-        saveRequests(requests);
-
-        el.title.value = '';
-        el.reminder.value = '';
-        el.reminderEnabled.checked = false;
-        renderRequests();
-      }
-
-      function checkReminders() {
-        const now = Date.now();
-        const requests = getRequests();
-        let changed = false;
-
-        requests.forEach((req) => {
-          if (req.done || !req.reminderEnabled || !req.reminderAt || req.notified) return;
-          const targetTime = new Date(req.reminderAt).getTime();
-          if (!Number.isNaN(targetTime) && targetTime <= now) {
-            req.notified = true;
-            changed = true;
-            alert(`تذكير
+    requests.forEach((req) => {
+      if (req.done || !req.reminderEnabled || !req.reminderAt || req.notified) return;
+      const targetTime = new Date(req.reminderAt).getTime();
+      if (!Number.isNaN(targetTime) && targetTime <= now) {
+        req.notified = true;
+        changed = true;
+        alert(`تذكير بطلب: ${req.title}${req.assignee ? ` (
