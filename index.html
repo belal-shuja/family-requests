@@ -12,7 +12,6 @@
       --muted: #64748b;
       --primary: #0d5351;
       --primary-hover: #0a4240;
-      --accent: #d97706;
       --danger: #e11d48;
       --success: #10b981;
       --border: #e2e8f0;
@@ -30,62 +29,76 @@
 
     /* شاشة الدخول بملء الشاشة مع خلفية المنتجات المبعثرة */
     #loginScreen {
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  position: relative;
-  background-image: url('./assets/grocery-pattern.jpg');
-  background-size: 320px 320px;
-  background-repeat: repeat;
-  background-color: #0d5351;
-}
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      background-color: #0d5351;
+      background-image: url('./assets/grocery-pattern.jpg');
+      background-size: 320px 320px;
+      background-repeat: repeat;
+      background-position: center;
+    }
 
-#loginScreen::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    165deg,
-    rgba(13, 83, 81, 0.72) 0%,
-    rgba(15, 118, 110, 0.62) 50%,
-    rgba(15, 23, 42, 0.82) 100%
-  );
-  z-index: 1;
-}
+    #loginScreen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        165deg,
+        rgba(13, 83, 81, 0.72) 0%,
+        rgba(15, 118, 110, 0.62) 50%,
+        rgba(15, 23, 42, 0.84) 100%
+      );
+      z-index: 1;
+    }
+
     .login-container {
       position: relative;
       z-index: 2;
       width: 100%;
       max-width: 420px;
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       border-radius: 24px;
       padding: 26px 22px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(4px);
     }
 
     .login-header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+    }
+
+    .login-box-img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      padding: 8px;
+      margin: 0 auto 10px;
+      display: block;
     }
 
     .login-badge {
       display: inline-block;
       background: #ccfbf1;
       color: #0d5351;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       padding: 4px 12px;
       border-radius: 999px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .login-container h1 {
-      margin: 0 0 6px 0;
+      margin: 0 0 4px;
       color: #0d5351;
-      font-size: 1.6rem;
+      font-size: 1.55rem;
       font-weight: 800;
     }
 
@@ -99,7 +112,7 @@
 
     /* واجهة التطبيق الرئيسي */
     .app-wrap {
-      max-width: 780px;
+      max-width: 800px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -118,4 +131,885 @@
       box-shadow: 0 4px 12px rgba(13, 83, 81, 0.15);
     }
 
-    .top-nav h2 { margin: 0; font-size:
+    .top-nav h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .top-nav small { opacity: 0.92; font-size: 0.84rem; }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 0.88rem; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="datetime-local"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .flex-row { display: flex; gap: 8px; }
+    .flex-row input { flex: 1; }
+
+    button {
+      font: inherit;
+      font-weight: 700;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.success { background: var(--success); color: #fff; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .check-row input { width: auto; transform: scale(1.1); }
+
+    /* الإحصائيات */
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fafbfb;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .stat-box:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .stat-name { font-weight: 800; font-size: 0.95rem; margin-bottom: 4px; color: var(--primary); }
+    .stat-nums { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .progress-bar {
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 3px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .progress-fill { height: 100%; background: var(--success); }
+
+    /* بطاقات الطلبات */
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+      border-right: 4px solid var(--primary);
+    }
+    .task-card.done {
+      border-right-color: var(--success);
+      opacity: 0.78;
+      background: #f8fafc;
+    }
+    .task-title { font-weight: 800; font-size: 1.02rem; margin-bottom: 5px; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* إدارة العناصر */
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chip {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chip .remove-btn {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 0;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة الدخول بملء الشاشة -->
+  <section id="loginScreen">
+    <form id="loginForm" class="login-container">
+      <div class="login-header">
+        <img
+          src="./assets/orders-box.png"
+          alt="صندوق طلبات الأسرة"
+          class="login-box-img"
+          onerror="this.style.display='none'"
+        />
+        <div class="login-badge">📦 مستلزمات وطلبات البيت</div>
+        <h1>طلبات الأسرة</h1>
+        <p>توزيع المهام، التنبيهات، ومتابعة احتياجات المنزل</p>
+      </div>
+
+      <div class="field">
+        <label for="loginUsername">اسم المستخدم</label>
+        <input id="loginUsername" type="text" placeholder="مثال: الأب، محمد، الأم..." required />
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" required />
+      </div>
+
+      <label class="check-row" for="rememberSession">
+        <input id="rememberSession" type="checkbox" checked />
+        تذكر تسجيل دخولي على هذا الهاتف
+      </label>
+
+      <button type="submit" style="width: 100%; padding: 12px; margin-top: 8px;">دخول إلى التطبيق</button>
+      <div class="hint" style="text-align: center;">
+        مسؤول النظام الافتراضي: <strong>الأب</strong> (كلمة المرور: <strong>1234</strong>) — فرد: <strong>محمد</strong> (<strong>1122</strong>)
+      </div>
+    </form>
+  </section>
+
+  <!-- التطبيق الرئيسي -->
+  <main id="appShell" class="app-wrap hidden">
+    <header class="top-nav">
+      <div>
+        <h2>طلبات الأسرة</h2>
+        <small id="userRoleBadge">مرحبًا بك</small>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button type="button" class="tab-btn active" data-tab="requestsTab">📋 الطلبات والتنفيذ</button>
+      <button type="button" class="tab-btn" id="manageTabBtn" data-tab="manageTab">⚙️ الإعدادات والأفراد</button>
+    </nav>
+
+    <!-- تبويب الطلبات والتنفيذ -->
+    <section id="requestsTab">
+      <div class="card" id="statsCard">
+        <h3>📊 إحصائيات تنفيذ الأفراد (مسؤول النظام)</h3>
+        <div id="assigneeStats" class="stats-container"></div>
+      </div>
+
+      <form id="requestForm" class="card">
+        <h3>➕ إضافة طلب جديد</h3>
+        <div class="field">
+          <label for="taskTitle">عنوان الطلب</label>
+          <input id="taskTitle" type="text" placeholder="مثال: شراء حليب وخبز، صيانة فلتر المياه..." required />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="taskCategory">الفئة</label>
+            <select id="taskCategory"></select>
+          </div>
+
+          <div class="field">
+            <label for="taskUrgency">الأولوية</label>
+            <select id="taskUrgency">
+              <option value="normal">عادي</option>
+              <option value="important">مهم</option>
+              <option value="urgent">عاجل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="taskAssignee">المسؤول عن التنفيذ</label>
+            <select id="taskAssignee"></select>
+          </div>
+
+          <div class="field">
+            <label for="reminderType">نوع التنبيه</label>
+            <select id="reminderType">
+              <option value="none">بدون تنبيه</option>
+              <option value="once">مرة واحدة (تاريخ ووقت محدد)</option>
+              <option value="hourly">كل ساعة</option>
+              <option value="daily">كل يوم (في وقت محدد)</option>
+              <option value="weekly">كل أسبوع (في يوم ووقت محدد)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="reminderDateTimeWrap" class="field hidden">
+          <label id="reminderInputLabel" for="taskReminder">التاريخ والوقت</label>
+          <input id="taskReminder" type="datetime-local" />
+        </div>
+
+        <div id="reminderTimeOnlyWrap" class="field hidden">
+          <label for="taskReminderTime">وقت التنبيه اليومي</label>
+          <input id="taskReminderTime" type="time" />
+        </div>
+
+        <label class="check-row" for="taskReminderEnabled">
+          <input id="taskReminderEnabled" type="checkbox" />
+          تفعيل التنبيه لهذا الطلب
+        </label>
+
+        <button type="submit" style="margin-top: 8px;">حفظ الطلب</button>
+      </form>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">📋 قائمة الطلبات</h3>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <select id="filterStatus" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="all">كل الطلبات</option>
+              <option value="open">قيد التنفيذ</option>
+              <option value="done">المكتملة</option>
+            </select>
+            <select id="filterAssignee" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="">كل المسؤولين</option>
+            </select>
+          </div>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+    </section>
+
+    <!-- تبويب الإعدادات والأفراد -->
+    <section id="manageTab" class="hidden">
+      <div class="card">
+        <h3>👥 إدارة أفراد الأسرة وكلمات السر</h3>
+        <div class="field">
+          <label for="newMemberName">اسم الفرد</label>
+          <input id="newMemberName" type="text" placeholder="مثال: محمد، أحمد، سارة..." />
+        </div>
+        <div class="field">
+          <label for="newMemberPass">كلمة السر الخاصة به</label>
+          <input id="newMemberPass" type="password" placeholder="أدخل كلمة مرور الفرد" />
+        </div>
+        <label class="check-row" for="isMemberAdmin">
+          <input id="isMemberAdmin" type="checkbox" />
+          منح صلاحيات مسؤول نظام
+        </label>
+        <button type="button" id="addMemberBtn" style="margin-top: 6px;">إضافة فرد جديد</button>
+        <div id="membersChips" class="chip-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>🏷️ إدارة الفئات</h3>
+        <div class="flex-row">
+          <input id="newCategoryInput" type="text" placeholder="فئة جديدة (مثال: صيدلية، بقالة، فواتير)..." />
+          <button type="button" id="addCategoryBtn">إضافة فئة</button>
+        </div>
+        <div id="categoriesChips" class="chip-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        requests: 'family_requests_items_v1',
+        categories: 'family_requests_categories_v1',
+        members: 'family_requests_members_v2',
+        session: 'family_requests_session_v2'
+      };
+
+      const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
+      const DEFAULT_MEMBERS = [
+        { name: 'الأب', pass: '1234', isAdmin: true },
+        { name: 'الأم', pass: '1234', isAdmin: true },
+        { name: 'محمد', pass: '1122', isAdmin: false }
+      ];
+
+      const URGENCY_LABELS = {
+        normal: 'عادي',
+        important: 'مهم',
+        urgent: 'عاجل'
+      };
+
+      const el = {
+        loginScreen: document.getElementById('loginScreen'),
+        loginForm: document.getElementById('loginForm'),
+        loginUsername: document.getElementById('loginUsername'),
+        loginPassword: document.getElementById('loginPassword'),
+        rememberSession: document.getElementById('rememberSession'),
+        appShell: document.getElementById('appShell'),
+        userRoleBadge: document.getElementById('userRoleBadge'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        manageTabBtn: document.getElementById('manageTabBtn'),
+        statsCard: document.getElementById('statsCard'),
+        assigneeStats: document.getElementById('assigneeStats'),
+        requestForm: document.getElementById('requestForm'),
+        title: document.getElementById('taskTitle'),
+        category: document.getElementById('taskCategory'),
+        urgency: document.getElementById('taskUrgency'),
+        assignee: document.getElementById('taskAssignee'),
+        reminderType: document.getElementById('reminderType'),
+        reminderDateTimeWrap: document.getElementById('reminderDateTimeWrap'),
+        reminderInputLabel: document.getElementById('reminderInputLabel'),
+        reminder: document.getElementById('taskReminder'),
+        reminderTimeOnlyWrap: document.getElementById('reminderTimeOnlyWrap'),
+        reminderTime: document.getElementById('taskReminderTime'),
+        reminderEnabled: document.getElementById('taskReminderEnabled'),
+        filterStatus: document.getElementById('filterStatus'),
+        filterAssignee: document.getElementById('filterAssignee'),
+        requestsList: document.getElementById('requestsList'),
+        newMemberName: document.getElementById('newMemberName'),
+        newMemberPass: document.getElementById('newMemberPass'),
+        isMemberAdmin: document.getElementById('isMemberAdmin'),
+        addMemberBtn: document.getElementById('addMemberBtn'),
+        membersChips: document.getElementById('membersChips'),
+        newCategoryInput: document.getElementById('newCategoryInput'),
+        addCategoryBtn: document.getElementById('addCategoryBtn'),
+        categoriesChips: document.getElementById('categoriesChips')
+      };
+
+      let currentUser = null;
+
+      function readJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function writeJSON(key, value) {
+        localStorage.setItem(key, JSON.stringify(value));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function renderSelectOptions(selectEl, items, selectedValue = '', includeEmpty = false, emptyLabel = 'غير محدد') {
+        if (!selectEl) return;
+        const prev = selectEl.value;
+        selectEl.innerHTML = '';
+
+        if (includeEmpty) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = emptyLabel;
+          selectEl.appendChild(opt);
+        }
+
+        items.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item;
+          opt.textContent = item;
+          selectEl.appendChild(opt);
+        });
+
+        const target = selectedValue || prev;
+        if (target && items.includes(target)) {
+          selectEl.value = target;
+        }
+      }
+
+      function renderChips(container, items, kind) {
+        if (!items.length) {
+          container.innerHTML = '<span class="hint">لا توجد عناصر بعد.</span>';
+          return;
+        }
+        container.innerHTML = items.map((item) => {
+          const label = typeof item === 'string' ? item : `${item.name} (${item.isAdmin ? 'مسؤول' : 'فرد'})`;
+          const val = typeof item === 'string' ? item : item.name;
+          return `
+            <span class="chip">
+              <span>${escapeHtml(label)}</span>
+              <button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(val)}">حذف</button>
+            </span>
+          `;
+        }).join('');
+      }
+
+      function initLists() {
+        const categories = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+
+        writeJSON(STORAGE_KEYS.categories, categories);
+        writeJSON(STORAGE_KEYS.members, members);
+
+        const memberNames = members.map((m) => m.name);
+
+        renderSelectOptions(el.category, categories, categories[0] || '');
+        renderSelectOptions(el.assignee, memberNames, '', true, 'غير محدد');
+        renderSelectOptions(el.filterAssignee, memberNames, '', true, 'كل المسؤولين');
+
+        renderChips(el.categoriesChips, categories, 'category');
+        renderChips(el.membersChips, members, 'member');
+      }
+
+      function getRequests() {
+        return readJSON(STORAGE_KEYS.requests, []);
+      }
+
+      function saveRequests(list) {
+        writeJSON(STORAGE_KEYS.requests, list);
+      }
+
+      function describeReminder(req) {
+        if (!req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return 'بدون تنبيه';
+        if (req.reminderType === 'hourly') return '⏰ كل ساعة';
+        if (req.reminderType === 'daily') return `⏰ يوميًا الساعة ${req.reminderTime || '--:--'}`;
+        if (req.reminderType === 'weekly') return `⏰ أسبوعيًا من ${req.reminderAt ? req.reminderAt.replace('T', ' ') : '--'}`;
+        return `⏰ مرة واحدة: ${req.reminderAt ? req.reminderAt.replace('T', ' ') : '--'}`;
+      }
+
+      function renderAssigneeStats() {
+        if (!currentUser?.isAdmin) return;
+        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS).map((m) => m.name);
+        const requests = getRequests();
+        const names = [...new Set([...members, ...requests.map((r) => r.assignee).filter(Boolean)])];
+
+        if (!names.length) {
+          el.assigneeStats.innerHTML = '<p class="hint">أضف أفرادًا لعرض الإحصائيات.</p>';
+          return;
+        }
+
+        el.assigneeStats.innerHTML = names.map((name) => {
+          const mine = requests.filter((r) => r.assignee === name);
+          const total = mine.length;
+          const done = mine.filter((r) => r.done).length;
+          const open = total - done;
+          const rate = total ? Math.round((done / total) * 100) : 0;
+
+          return `
+            <div class="stat-box" data-stat-assignee="${escapeHtml(name)}">
+              <div class="stat-name">${escapeHtml(name)}</div>
+              <div class="stat-nums">
+                الإجمالي: ${total} | مكتمل: ${done}<br>
+                متبقٍ: ${open} | الإنجاز: ${rate}%
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width:${rate}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderRequests() {
+        const statusFilter = el.filterStatus.value;
+        const assigneeFilter = currentUser?.isAdmin ? el.filterAssignee.value : currentUser?.name;
+
+        const list = getRequests().filter((req) => {
+          if (statusFilter === 'open' && req.done) return false;
+          if (statusFilter === 'done' && !req.done) return false;
+          if (assigneeFilter && req.assignee !== assigneeFilter) return false;
+          return true;
+        });
+
+        if (!list.length) {
+          el.requestsList.innerHTML = '<p class="hint">لا توجد طلبات مطابقة.</p>';
+          renderAssigneeStats();
+          return;
+        }
+
+        el.requestsList.innerHTML = list.map((req) => `
+          <div class="task-card ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}">
+            <div class="task-title">${escapeHtml(req.title)}</div>
+            <div class="meta-tags">
+              <span>الفئة: ${escapeHtml(req.category || '-')}</span>
+              <span>الأولوية: ${escapeHtml(URGENCY_LABELS[req.urgency] || req.urgency || 'عادي')}</span>
+              <span>المسؤول: ${escapeHtml(req.assignee || 'غير محدد')}</span>
+              <span>${escapeHtml(describeReminder(req))}</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">
+                ${req.done ? 'إعادة فتح' : 'تم التنفيذ'}
+              </button>
+              ${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        renderAssigneeStats();
+      }
+
+      function syncReminderFields() {
+        const type = el.reminderType.value;
+        el.reminderDateTimeWrap.classList.add('hidden');
+        el.reminderTimeOnlyWrap.classList.add('hidden');
+
+        if (type === 'once' || type === 'weekly') {
+          el.reminderInputLabel.textContent = type === 'once' ? 'التاريخ والوقت المحدد' : 'تاريخ ووقت بداية التكرار الأسبوعي';
+          el.reminderDateTimeWrap.classList.remove('hidden');
+          el.reminderEnabled.checked = true;
+        } else if (type === 'daily') {
+          el.reminderTimeOnlyWrap.classList.remove('hidden');
+          el.reminderEnabled.checked = true;
+        } else if (type === 'hourly') {
+          el.reminderEnabled.checked = true;
+        } else {
+          el.reminderEnabled.checked = false;
+        }
+      }
+
+      function checkReminders() {
+        if (!currentUser) return;
+        const now = new Date();
+        const nowMs = now.getTime();
+        const hhmm = now.toTimeString().slice(0, 5);
+        const requests = getRequests();
+        let changed = false;
+
+        requests.forEach((req) => {
+          if (req.done || !req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return;
+          if (!currentUser.isAdmin && req.assignee && req.assignee !== currentUser.name) return;
+
+          let shouldAlert = false;
+          if (req.reminderType === 'once' && req.reminderAt && !req.notified) {
+            const target = new Date(req.reminderAt).getTime();
+            if (!Number.isNaN(target) && target <= nowMs) {
+              shouldAlert = true;
+              req.notified = true;
+            }
+          } else if (req.reminderType === 'hourly') {
+            const last = req.lastNotifiedAt ? new Date(req.lastNotifiedAt).getTime() : 0;
+            if (nowMs - last >= 60 * 60 * 1000) {
+              shouldAlert = true;
+              req.lastNotifiedAt = now.toISOString();
+            }
+          } else if (req.reminderType === 'daily' && req.reminderTime === hhmm) {
+            const today = now.toISOString().slice(0, 10);
+            if (req.lastNotifiedDay !== today) {
+              shouldAlert = true;
+              req.lastNotifiedDay = today;
+            }
+          } else if (req.reminderType === 'weekly' && req.reminderAt) {
+            const start = new Date(req.reminderAt);
+            const sameDay = start.getDay() === now.getDay();
+            const sameTime = start.toTimeString().slice(0, 5) === hhmm;
+            const weekKey = `${now.getFullYear()}-W${Math.ceil((((now - new Date(now.getFullYear(), 0, 1)) / 86400000) + 1) / 7)}`;
+            if (sameDay && sameTime && req.lastNotifiedWeek !== weekKey && nowMs >= start.getTime()) {
+              shouldAlert = true;
+              req.lastNotifiedWeek = weekKey;
+            }
+          }
+
+          if (shouldAlert) {
+            changed = true;
+            alert(`تذكير: ${req.title}${req.assignee ? ` (المسؤول: ${req.assignee})` : ''}`);
+          }
+        });
+
+        if (changed) saveRequests(requests);
+      }
+
+      function syncAuthUI() {
+        const raw = sessionStorage.getItem(STORAGE_KEYS.session) || localStorage.getItem(STORAGE_KEYS.session);
+        if (!raw) {
+          currentUser = null;
+          el.appShell.classList.add('hidden');
+          el.loginScreen.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          currentUser = JSON.parse(raw);
+        } catch {
+          logout();
+          return;
+        }
+
+        el.loginScreen.classList.add('hidden');
+        el.appShell.classList.remove('hidden');
+
+        const roleTxt = currentUser.isAdmin ? 'مسؤول نظام' : 'فرد أسرة';
+        el.userRoleBadge.textContent = `المستخدم: ${currentUser.name} | الصلاحية: ${roleTxt}`;
+
+        if (currentUser.isAdmin) {
+          el.statsCard.classList.remove('hidden');
+          el.manageTabBtn.classList.remove('hidden');
+          el.filterAssignee.disabled = false;
+        } else {
+          el.statsCard.classList.add('hidden');
+          el.manageTabBtn.classList.add('hidden');
+          document.getElementById('manageTab').classList.add('hidden');
+          document.getElementById('requestsTab').classList.remove('hidden');
+          el.filterAssignee.value = currentUser.name;
+          el.filterAssignee.disabled = true;
+        }
+
+        renderRequests();
+      }
+
+      function logout() {
+        sessionStorage.removeItem(STORAGE_KEYS.session);
+        localStorage.removeItem(STORAGE_KEYS.session);
+        syncAuthUI();
+      }
+
+      async function cleanupServiceWorkersInNative() {
+        const isNative = Boolean(
+          window.Capacitor &&
+          typeof window.Capacitor.isNativePlatform === 'function' &&
+          window.Capacitor.isNativePlatform()
+        );
+        if (!isNative || !('serviceWorker' in navigator)) return;
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        } catch {}
+      }
+
+      el.loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = el.loginUsername.value.trim();
+        const password = el.loginPassword.value;
+        if (!username || !password) return;
+
+        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+        const found = members.find((m) => m.name === username);
+
+        if (!found) {
+          alert('المستخدم غير مسجل. اطلب من مسؤول النظام إضافتك أولًا.');
+          return;
+        }
+        if (found.pass !== password) {
+          alert('كلمة المرور غير صحيحة.');
+          return;
+        }
+
+        const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
+        sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+        if (el.rememberSession.checked) {
+          localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.session);
+        }
+
+        el.loginPassword.value = '';
+        syncAuthUI();
+      });
+
+      el.logoutBtn.addEventListener('click', logout);
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.tab === 'manageTab' && !currentUser?.isAdmin) return;
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const targetId = btn.dataset.tab;
+          document.getElementById('requestsTab').classList.toggle('hidden', targetId !== 'requestsTab');
+          document.getElementById('manageTab').classList.toggle('hidden', targetId !== 'manageTab');
+        });
+      });
+
+      el.addCategoryBtn.addEventListener('click', () => {
+        const val = el.newCategoryInput.value.trim();
+        if (!val) return;
+        const list = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+        if (!list.includes(val)) list.push(val);
+        writeJSON(STORAGE_KEYS.categories, list);
+        el.newCategoryInput.value = '';
+        initLists();
+      });
+
+      el.addMemberBtn.addEventListener('click', () => {
+        const name = el.newMemberName.value.trim();
+        const pass = el.newMemberPass.value;
+        const isAdmin = Boolean(el.isMemberAdmin.checked);
+        if (!name || !pass) {
+          alert('يرجى إدخال اسم الفرد وكلمة السر.');
+          return;
+        }
+
+        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+        const idx = members.findIndex((m) => m.name === name);
+        if (idx >= 0) {
+          members[idx] = { name, pass, isAdmin };
+        } else {
+          members.push({ name, pass, isAdmin });
+        }
+        writeJSON(STORAGE_KEYS.members, members);
+        el.newMemberName.value = '';
+        el.newMemberPass.value = '';
+        el.isMemberAdmin.checked = false;
+        initLists();
+        renderAssigneeStats();
+      });
+
+      document.addEventListener('click', (e) => {
+        const statBox = e.target.closest('[data-stat-assignee]');
+        if (statBox && currentUser?.isAdmin) {
+          el.filterAssignee.value = statBox.dataset.statAssignee;
+          renderRequests();
+          return;
+        }
+
+        const removeBtn = e.target.closest('button[data-remove-kind]');
+        if (removeBtn && currentUser?.isAdmin) {
+          const kind = removeBtn.dataset.removeKind;
+          const value = removeBtn.dataset.removeValue;
+          if (kind === 'category') {
+            const next = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).filter((x) => x !== value);
+            writeJSON(STORAGE_KEYS.categories, next);
+          } else if (kind === 'member') {
+            if (value === currentUser.name) {
+              alert('لا يمكنك حذف حسابك الحالي أثناء تسجيل الدخول.');
+              return;
+            }
+            const next = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS).filter((m) => m.name !== value);
+            writeJSON(STORAGE_KEYS.members, next);
+          }
+          initLists();
+          renderAssigneeStats();
+          return;
+        }
+
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+        const { action, id } = actionBtn.dataset;
+        const list = getRequests();
+
+        if (action === 'toggle') {
+          const item = list.find((r) => r.id === id);
+          if (item) item.done = !item.done;
+          saveRequests(list);
+          renderRequests();
+        } else if (action === 'delete' && currentUser?.isAdmin) {
+          saveRequests(list.filter((r) => r.id !== id));
+          renderRequests();
+        }
+      });
+
+      el.reminderType.addEventListener('change', syncReminderFields);
+
+      el.requestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = el.title.value.trim();
+        if (!title) return;
+
+        const reminderType = el.reminderType.value;
+        const newReq = {
+          id: String(Date.now()),
+          title,
+          category: el.category.value || '',
+          urgency: el.urgency.value || 'normal',
+          assignee: el.assignee.value || '',
+          reminderType,
+          reminderAt: el.reminder.value || '',
+          reminderTime: el.reminderTime.value || '',
+          reminderEnabled: Boolean(el.reminderEnabled.checked) && reminderType !== 'none',
+          notified: false,
+          done: false,
+          createdAt: new Date().toISOString()
+        };
+
+        const list = getRequests();
+        list.unshift(newReq);
+        saveRequests(list);
+
+        el.title.value = '';
+        el.reminder.value = '';
+        el.reminderTime.value = '';
+        el.reminderType.value = 'none';
+        syncReminderFields();
+        renderRequests();
+      });
+
+      el.filterStatus.addEventListener('change', renderRequests);
+      el.filterAssignee.addEventListener('change', renderRequests);
+
+      cleanupServiceWorkersInNative();
+      initLists();
+      syncReminderFields();
+      syncAuthUI();
+      checkReminders();
+      setInterval(checkReminders, 30000);
+    })();
+  </script>
+</body>
+</html>
