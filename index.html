@@ -1,1 +1,645 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>طلبات الأسرة</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="طلبات الأسرة">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --bg: #f4f7f7;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header small { opacity: 0.9; display: block; }
+    .container { max-width: 980px; margin: 20px auto; padding: 0 16px 48px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover { background: #cbd5e1; }
+    button.danger { background: var(--danger); }
+    button.warn { background: var(--accent); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab.active { outline: 3px solid rgba(15, 118, 110, 0.25); }
+    .task {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      background: #fcfdfd;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #e6f4f1;
+      color: var(--primary-dark);
+      margin-inline-end: 6px;
+    }
+    .badge.urgent { background: #fef3c7; color: #92400e; }
+    .badge.done { background: #dcfce7; color: #166534; }
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      background: #f8fafc;
+    }
+    .stat-num { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+    .hidden { display: none !important; }
+    .invite-box {
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+    .msg { font-size: 0.9rem; color: var(--danger); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>طلبات الأسرة</h1>
+      <small id="sessionBanner">غير مسجّل الدخول</small>
+    </div>
+    <div class="row" id="headerActions">
+      <button type="button" class="secondary" id="exitPreviewBtn" onclick="exitPreview()" style="display:none;">إنهاء معاينة الفرد</button>
+      <button type="button" class="secondary" id="logoutBtn" onclick="logout()" style="display:none;">تسجيل خروج</button>
+    </div>
+  </header>
 
+  <div class="container">
+    <!-- شاشة الدخول -->
+    <section class="card" id="loginCard">
+      <h2>الدخول إلى مساحة الأسرة</h2>
+      <p style="color:var(--muted); margin-top:0;">اختر ملفك الشخصي وأدخل رمز PIN، أو افتح التطبيق عبر رابط الدعوة المرسل لك من المسؤول.</p>
+      <div class="grid">
+        <div>
+          <label for="loginMember">الملف الشخصي</label>
+          <select id="loginMember"></select>
+        </div>
+        <div>
+          <label for="loginPin">رمز PIN</label>
+          <input type="password" id="loginPin" inputmode="numeric" placeholder="مثال: 1234" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button type="button" onclick="loginWithPin()">دخول</button>
+      </div>
+      <div class="msg" id="loginMsg"></div>
+    </section>
+
+    <!-- التطبيق بعد الدخول -->
+    <main id="appShell" class="hidden">
+      <div class="tabs">
+        <button type="button" class="tab active" data-tab="tasksTab" onclick="switchTab('tasksTab', this)">المهام والطلبات</button>
+        <button type="button" class="tab" data-tab="statsTab" id="statsTabBtn" onclick="switchTab('statsTab', this)">الإحصائيات</button>
+        <button type="button" class="tab" data-tab="historyTab" id="historyTabBtn" onclick="switchTab('historyTab', this)">السجل</button>
+        <button type="button" class="tab" data-tab="adminTab" id="adminTabBtn" onclick="switchTab('adminTab', this)">إدارة الأسرة</button>
+      </div>
+
+      <!-- تبويب المهام -->
+      <section class="card" id="tasksTab">
+        <h3>إضافة طلب أو مهمة</h3>
+        <div class="grid">
+          <div>
+            <label for="taskTitle">عنوان الطلب</label>
+            <input id="taskTitle" placeholder="مثال: شراء حليب وخبز" />
+          </div>
+          <div>
+            <label for="taskCategory">الفئة</label>
+            <input id="taskCategory" placeholder="مثال: تموين، صيانة، دراسة" />
+          </div>
+          <div>
+            <label for="taskUrgency">الأولوية</label>
+            <select id="taskUrgency">
+              <option value="normal">عادي</option>
+              <option value="urgent">عاجل</option>
+            </select>
+          </div>
+          <div id="assigneeWrap">
+            <label for="taskAssignee">المسؤول عن التنفيذ</label>
+            <select id="taskAssignee"></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button type="button" onclick="addTask()">إضافة الطلب</button>
+        </div>
+        <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h3 style="margin:0;">القائمة الحالية</h3>
+          <div class="row">
+            <select id="filterStatus" onchange="renderTasks()" style="width:auto;">
+              <option value="all">الكل</option>
+              <option value="active">قيد التنفيذ</option>
+              <option value="done">مكتمل</option>
+            </select>
+          </div>
+        </div>
+        <div id="tasksList"></div>
+      </section>
+
+      <!-- تبويب الإحصائيات (للمسؤول فقط) -->
+      <section class="card hidden" id="statsTab">
+        <h3>إحصائيات الأسرة</h3>
+        <div class="grid" id="statsGrid"></div>
+      </section>
+
+      <!-- تبويب السجل -->
+      <section class="card hidden" id="historyTab">
+        <h3>سجل النشاط</h3>
+        <div id="historyList"></div>
+      </section>
+
+      <!-- تبويب الإدارة (للمسؤول فقط) -->
+      <section class="card hidden" id="adminTab">
+        <h3>إدارة الأفراد وروابط الدعوة</h3>
+        <div class="grid">
+          <div>
+            <label for="newMemberName">اسم الفرد</label>
+            <input id="newMemberName" placeholder="مثال: سارة" />
+          </div>
+          <div>
+            <label for="newMemberRole">الدور</label>
+            <select id="newMemberRole">
+              <option value="member">فرد أسرة</option>
+              <option value="admin">مسؤول النظام</option>
+            </select>
+          </div>
+          <div>
+            <label for="newMemberPin">رمز PIN</label>
+            <input id="newMemberPin" inputmode="numeric" placeholder="4 أرقام" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" onclick="addMember()">إضافة فرد</button>
+        </div>
+
+        <div style="margin-top:16px;">
+          <label class="row" style="cursor:pointer; color:var(--text);">
+            <input type="checkbox" id="showAllToMembers" onchange="toggleShowAll()" style="width:auto;" />
+            إظهار مهام أي شخص للأفراد (معطّل افتراضيًا للعزل)
+          </label>
+        </div>
+
+        <div id="membersList" style="margin-top:16px;"></div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;" />
+        <h3>النسخ الاحتياطي (JSON)</h3>
+        <div class="row">
+          <button type="button" class="secondary" onclick="exportJson()">تصدير JSON</button>
+          <button type="button" class="secondary" onclick="document.getElementById('importFile').click()">استيراد JSON</button>
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importJson(event)" />
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'family_requests_state_v1';
+
+    function defaultState() {
+      return {
+        settings: { showAllToMembers: false },
+        members: [
+          { id: 'admin-1', name: 'مسؤول النظام', role: 'admin', pin: '0000', token: 'adm-token-0000' }
+        ],
+        tasks: [],
+        history: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed);
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let currentUser = null;
+    let previewMemberId = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function logHistory(text) {
+      state.history.unshift({
+        id: 'h-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        text,
+        actorId: currentUser ? currentUser.id : 'system',
+        at: new Date().toLocaleString('ar')
+      });
+      state.history = state.history.slice(0, 120);
+      saveState();
+    }
+
+    function activeViewUser() {
+      if (currentUser && currentUser.role === 'admin' && previewMemberId) {
+        return state.members.find(m => m.id === previewMemberId) || currentUser;
+      }
+      return currentUser;
+    }
+
+    function isEffectiveAdmin() {
+      const u = activeViewUser();
+      return Boolean(u && u.role === 'admin' && !previewMemberId);
+    }
+
+    function populateLoginSelect() {
+      const sel = document.getElementById('loginMember');
+      sel.innerHTML = state.members
+        .map(m => `<option value="${m.id}">${escapeHtml(m.name)} (${m.role === 'admin' ? 'مسؤول' : 'فرد'})</option>`)
+        .join('');
+    }
+
+    function checkInviteUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const memberId = params.get('memberId');
+      const token = params.get('token');
+      if (!memberId || !token) return;
+      const member = state.members.find(m => m.id === memberId && m.token === token);
+      if (member) {
+        currentUser = member;
+        previewMemberId = null;
+        logHistory(`دخول عبر رابط الدعوة: ${member.name}`);
+        renderApp();
+      }
+    }
+
+    function loginWithPin() {
+      const id = document.getElementById('loginMember').value;
+      const pin = document.getElementById('loginPin').value.trim();
+      const member = state.members.find(m => m.id === id);
+      const msg = document.getElementById('loginMsg');
+      if (!member || member.pin !== pin) {
+        msg.textContent = 'رمز PIN غير صحيح.';
+        return;
+      }
+      msg.textContent = '';
+      currentUser = member;
+      previewMemberId = null;
+      document.getElementById('loginPin').value = '';
+      logHistory(`تسجيل دخول: ${member.name}`);
+      renderApp();
+    }
+
+    function logout() {
+      currentUser = null;
+      previewMemberId = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginCard').classList.remove('hidden');
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('exitPreviewBtn').style.display = 'none';
+      document.getElementById('sessionBanner').textContent = 'غير مسجّل الدخول';
+      populateLoginSelect();
+    }
+
+    function startPreview(memberId) {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      previewMemberId = memberId;
+      renderApp();
+    }
+
+    function exitPreview() {
+      previewMemberId = null;
+      renderApp();
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('main > section.card').forEach(s => s.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tabId === 'statsTab') renderStats();
+      if (tabId === 'historyTab') renderHistory();
+      if (tabId === 'adminTab') renderAdmin();
+    }
+
+    function renderApp() {
+      if (!currentUser) return;
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+
+      const viewUser = activeViewUser();
+      const admin = isEffectiveAdmin();
+
+      document.getElementById('exitPreviewBtn').style.display =
+        (currentUser.role === 'admin' && previewMemberId) ? 'inline-block' : 'none';
+
+      document.getElementById('sessionBanner').textContent = previewMemberId
+        ? `معاينة الفرد: ${viewUser.name} (بصلاحية المسؤول: ${currentUser.name})`
+        : `${viewUser.name} — ${admin ? 'مسؤول النظام' : 'فرد أسرة'}`;
+
+      document.getElementById('statsTabBtn').classList.toggle('hidden', !admin);
+      document.getElementById('adminTabBtn').classList.toggle('hidden', !admin);
+      document.getElementById('historyTabBtn').classList.toggle('hidden', !admin && !state.settings.showAllToMembers);
+
+      const assigneeWrap = document.getElementById('assigneeWrap');
+      const assigneeSel = document.getElementById('taskAssignee');
+      if (admin) {
+        assigneeWrap.classList.remove('hidden');
+        assigneeSel.innerHTML = state.members
+          .map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`)
+          .join('');
+      } else {
+        assigneeWrap.classList.add('hidden');
+      }
+
+      renderTasks();
+      if (admin) renderAdmin();
+    }
+
+    function addTask() {
+      const viewUser = activeViewUser();
+      const admin = isEffectiveAdmin();
+      const title = document.getElementById('taskTitle').value.trim();
+      const category = document.getElementById('taskCategory').value.trim() || 'عام';
+      const urgency = document.getElementById('taskUrgency').value;
+      if (!title) return;
+
+      const assigneeId = admin ? document.getElementById('taskAssignee').value : viewUser.id;
+      state.tasks.unshift({
+        id: 't-' + Date.now(),
+        title,
+        category,
+        urgency,
+        assigneeId,
+        createdBy: viewUser.id,
+        status: 'active',
+        createdAt: new Date().toLocaleString('ar')
+      });
+      document.getElementById('taskTitle').value = '';
+      logHistory(`أضاف ${viewUser.name} طلبًا: ${title}`);
+      saveState();
+      renderTasks();
+    }
+
+    function toggleTask(id) {
+      const viewUser = activeViewUser();
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      if (!isEffectiveAdmin() && task.assigneeId !== viewUser.id && task.createdBy !== viewUser.id) return;
+      task.status = task.status === 'done' ? 'active' : 'done';
+      logHistory(`${viewUser.name} غيّر حالة «${task.title}» إلى ${task.status === 'done' ? 'مكتمل' : 'قيد التنفيذ'}`);
+      saveState();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      if (!isEffectiveAdmin()) return;
+      const task = state.tasks.find(t => t.id === id);
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      if (task) logHistory(`حذف المسؤول طلبًا: ${task.title}`);
+      saveState();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const viewUser = activeViewUser();
+      const admin = isEffectiveAdmin();
+      const filter = document.getElementById('filterStatus').value;
+
+      let list = state.tasks.filter(t => {
+        if (admin || state.settings.showAllToMembers) return true;
+        return t.assigneeId === viewUser.id || t.createdBy === viewUser.id;
+      });
+
+      if (filter !== 'all') {
+        list = list.filter(t => t.status === filter);
+      }
+
+      const container = document.getElementById('tasksList');
+      if (!list.length) {
+        container.innerHTML = '<p style="color:var(--muted);">لا توجد مهام مطابقة حاليًا.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const assignee = state.members.find(m => m.id === t.assigneeId);
+        return `
+          <div class="task">
+            <div>
+              <div><strong>${escapeHtml(t.title)}</strong></div>
+              <div style="margin-top:4px;">
+                <span class="badge">${escapeHtml(t.category)}</span>
+                <span class="badge ${t.urgency === 'urgent' ? 'urgent' : ''}">${t.urgency === 'urgent' ? 'عاجل' : 'عادي'}</span>
+                <span class="badge ${t.status === 'done' ? 'done' : ''}">${t.status === 'done' ? 'مكتمل' : 'قيد التنفيذ'}</span>
+                ${(admin || state.settings.showAllToMembers) ? `<small style="color:var(--muted);">المسؤول: ${escapeHtml(assignee ? assignee.name : 'غير محدد')}</small>` : ''}
+              </div>
+            </div>
+            <div class="row">
+              <button type="button" class="secondary" onclick="toggleTask('${t.id}')">${t.status === 'done' ? 'إعادة فتح' : 'إتمام'}</button>
+              ${admin ? `<button type="button" class="danger" onclick="deleteTask('${t.id}')">حذف</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      if (!isEffectiveAdmin()) return;
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.status === 'done').length;
+      const active = total - done;
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-num">${total}</div><div>إجمالي الطلبات</div></div>
+        <div class="stat-box"><div class="stat-num">${active}</div><div>قيد التنفيذ</div></div>
+        <div class="stat-box"><div class="stat-num">${done}</div><div>مكتملة</div></div>
+        <div class="stat-box"><div class="stat-num">${state.members.length}</div><div>أفراد الأسرة</div></div>
+      `;
+    }
+
+    function renderHistory() {
+      const viewUser = activeViewUser();
+      const admin = isEffectiveAdmin();
+      const rows = state.history.filter(h => admin || state.settings.showAllToMembers || h.actorId === viewUser.id);
+      document.getElementById('historyList').innerHTML = rows.length
+        ? rows.map(r => `<div class="task"><div>${escapeHtml(r.text)}</div><small style="color:var(--muted);">${escapeHtml(r.at)}</small></div>`).join('')
+        : '<p style="color:var(--muted);">لا يوجد سجل بعد.</p>';
+    }
+
+    function addMember() {
+      if (!isEffectiveAdmin()) return;
+      const name = document.getElementById('newMemberName').value.trim();
+      const role = document.getElementById('newMemberRole').value;
+      const pin = document.getElementById('newMemberPin').value.trim() || '1234';
+      if (!name) return;
+
+      const id = 'm-' + Date.now();
+      const token = Math.random().toString(36).slice(2, 10);
+      state.members.push({ id, name, role, pin, token });
+      document.getElementById('newMemberName').value = '';
+      document.getElementById('newMemberPin').value = '';
+      logHistory(`أضاف المسؤول فردًا: ${name}`);
+      saveState();
+      renderAdmin();
+    }
+
+    function removeMember(id) {
+      if (!isEffectiveAdmin() || id === currentUser.id) return;
+      state.members = state.members.filter(m => m.id !== id);
+      saveState();
+      renderAdmin();
+    }
+
+    function toggleShowAll() {
+      if (!isEffectiveAdmin()) return;
+      state.settings.showAllToMembers = document.getElementById('showAllToMembers').checked;
+      saveState();
+      renderTasks();
+    }
+
+    function renderAdmin() {
+      if (!isEffectiveAdmin()) return;
+      document.getElementById('showAllToMembers').checked = Boolean(state.settings.showAllToMembers);
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById('membersList').innerHTML = state.members.map(m => {
+        const invite = `${baseUrl}?memberId=${encodeURIComponent(m.id)}&token=${encodeURIComponent(m.token)}`;
+        return `
+          <div class="task">
+            <div style="flex:1; min-width:240px;">
+              <strong>${escapeHtml(m.name)}</strong>
+              <span class="badge">${m.role === 'admin' ? 'مسؤول' : 'فرد'}</span>
+              <small style="color:var(--muted);">PIN: ${escapeHtml(m.pin)}</small>
+              <div class="invite-box">${escapeHtml(invite)}</div>
+            </div>
+            <div class="row">
+              ${m.role !== 'admin' ? `<button type="button" class="warn" onclick="startPreview('${m.id}')">معاينة الفرد</button>` : ''}
+              ${m.id !== currentUser.id ? `<button type="button" class="danger" onclick="removeMember('${m.id}')">حذف</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportJson() {
+      if (!isEffectiveAdmin()) return;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'family-requests-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJson(ev) {
+      if (!isEffectiveAdmin()) return;
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.members) || !Array.isArray(imported.tasks)) {
+            alert('ملف JSON غير صالح.');
+            return;
+          }
+          state = Object.assign(defaultState(), imported);
+          saveState();
+          logHistory('تم استيراد نسخة احتياطية JSON');
+          renderApp();
+          alert('تم الاستيراد بنجاح.');
+        } catch {
+          alert('تعذّر قراءة ملف JSON.');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    populateLoginSelect();
+    checkInviteUrl();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service Worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
