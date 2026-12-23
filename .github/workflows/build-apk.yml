@@ -32,7 +32,11 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www
-          cp -r index.html manifest.json sw.js icons www/ 2>/dev/null || cp -r *.html *.json *.js www/
+          cp -r index.html manifest.json sw.js icons www/ 2>/dev/null || true
+          for d in css js assets data; do
+            [ -d "$d" ] && cp -r "$d" www/ || true
+          done
+          ls -la www
 
       - name: Initialize Capacitor Android project
         run: |
@@ -40,16 +44,67 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Family Requests" "com.balshuja.familyrequests" --web-dir=www
           npx cap add android
-          npx cap copy android
+          npx cap sync android
 
-      - name: Build Debug APK
+      - name: Decode signing keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release-key.jks
+
+      - name: Bump versionCode and configure release signing
+        run: |
+          BUILD_FILE="android/app/build.gradle"
+          VERSION_CODE="${{ github.run_number }}"
+          VERSION_NAME="1.0.${{ github.run_number }}"
+
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let g = fs.readFileSync(p, "utf8");
+
+            g = g.replace(/versionCode\s+\d+/, `versionCode ${process.env.VC}`);
+            g = g.replace(/versionName\s+"[^"]+"/, `versionName "${process.env.VN}"`);
+
+            if (!g.includes("signingConfigs")) {
+              g = g.replace(
+                /buildTypes\s*\{/,
+                `signingConfigs {
+        release {
+            storeFile file("release-key.jks")
+            storePassword System.getenv("KS_PASS")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASS")
+        }
+    }
+    buildTypes {`
+              );
+            }
+
+            g = g.replace(
+              /(release\s*\{[\s\S]*?)(minifyEnabled[^\n]*)/,
+              `$1signingConfig signingConfigs.release\n            $2`
+            );
+
+            fs.writeFileSync(p, g, "utf8");
+          '
+        env:
+          VC: ${{ github.run_number }}
+          VN: 1.0.${{ github.run_number }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Build Signed Release APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: family-requests-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
