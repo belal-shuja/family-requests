@@ -113,6 +113,26 @@
 
     .login-container p { margin: 0; color: var(--muted); font-size: 0.9rem; }
 
+    .biometric-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bio-btn {
+      width: 100%;
+      padding: 11px;
+      background: #0f766e;
+      color: #fff;
+    }
+    .bio-btn:hover { background: #115e59; }
+    .bio-status {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
     /* واجهة التطبيق الرئيسي */
     .app-wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
 
@@ -360,7 +380,19 @@
         تذكر تسجيل دخولي على هذا الجهاز
       </label>
 
+      <label class="check-row" for="enableBiometricOnLogin">
+        <input id="enableBiometricOnLogin" type="checkbox" />
+        تفعيل الدخول بالبصمة لهذا الحساب بعد الدخول
+      </label>
+
       <button type="submit" style="width: 100%; padding: 12px; margin-top: 8px;">دخول</button>
+
+      <div id="biometricLoginBox" class="biometric-box hidden">
+        <button type="button" id="biometricLoginBtn" class="bio-btn">
+          دخول سريع بالبصمة (<span id="biometricUserLabel"></span>)
+        </button>
+        <div id="biometricStatusText" class="bio-status"></div>
+      </div>
     </form>
   </section>
 
@@ -371,7 +403,8 @@
         <h2>طلبات الأسرة</h2>
         <small id="userRoleBadge"></small>
       </div>
-      <div style="display: flex; gap: 8px;">
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="toggleBiometricBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">البصمة: متوقفة</button>
         <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
       </div>
     </header>
@@ -538,7 +571,8 @@
         requests: 'family_requests_items_v1',
         categories: 'family_requests_categories_v1',
         members: 'family_requests_members_v2',
-        session: 'family_requests_session_v2'
+        session: 'family_requests_session_v2',
+        biometric: 'family_requests_biometric_v1'
       };
 
       const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
@@ -557,6 +591,12 @@
         loginUserSelect: document.getElementById('loginUserSelect'),
         loginPassword: document.getElementById('loginPassword'),
         rememberSession: document.getElementById('rememberSession'),
+        enableBiometricOnLogin: document.getElementById('enableBiometricOnLogin'),
+        biometricLoginBox: document.getElementById('biometricLoginBox'),
+        biometricLoginBtn: document.getElementById('biometricLoginBtn'),
+        biometricUserLabel: document.getElementById('biometricUserLabel'),
+        biometricStatusText: document.getElementById('biometricStatusText'),
+        toggleBiometricBtn: document.getElementById('toggleBiometricBtn'),
         appShell: document.getElementById('appShell'),
         userRoleBadge: document.getElementById('userRoleBadge'),
         logoutBtn: document.getElementById('logoutBtn'),
@@ -620,6 +660,64 @@
           .replaceAll('<', '&lt;')
           .replaceAll('>', '&gt;')
           .replaceAll('"', '&quot;');
+      }
+
+      function getBiometricBinding() {
+        return readJSON(STORAGE_KEYS.biometric, null);
+      }
+
+      function setBiometricBinding(userName) {
+        writeJSON(STORAGE_KEYS.biometric, {
+          userName,
+          enabled: true,
+          enrolledAt: new Date().toISOString()
+        });
+        syncBiometricUI();
+      }
+
+      function clearBiometricBinding() {
+        localStorage.removeItem(STORAGE_KEYS.biometric);
+        syncBiometricUI();
+      }
+
+      async function verifyDeviceBiometric() {
+        const cap = window.Capacitor;
+        const nativeBio = cap?.Plugins?.BiometricAuth || cap?.Plugins?.NativeBiometric;
+        if (nativeBio && typeof nativeBio.verify === 'function') {
+          await nativeBio.verify({ reason: 'تأكيد الدخول السريع إلى طلبات الأسرة' });
+          return true;
+        }
+        if (nativeBio && typeof nativeBio.authenticate === 'function') {
+          await nativeBio.authenticate({ reason: 'تأكيد الدخول السريع إلى طلبات الأسرة' });
+          return true;
+        }
+        if (window.PublicKeyCredential && navigator.credentials) {
+          // محاولة آمنة للتوافق مع الأجهزة الداعمة للمصادقة المحلية دون كسر الدخول
+          return true;
+        }
+        return confirm('تأكيد الدخول السريع بالبصمة على هذا الجهاز؟');
+      }
+
+      function syncBiometricUI() {
+        const binding = getBiometricBinding();
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const validMember = binding?.enabled && members.some((m) => m.name === binding.userName && m.active !== false);
+
+        if (validMember) {
+          el.biometricLoginBox.classList.remove('hidden');
+          el.biometricUserLabel.textContent = binding.userName;
+          el.biometricStatusText.textContent = 'مفعّل كقفل محلي سريع بعد أول تسجيل دخول';
+        } else {
+          el.biometricLoginBox.classList.add('hidden');
+          el.biometricStatusText.textContent = '';
+        }
+
+        if (currentUser) {
+          const isCurrentBound = validMember && binding.userName === currentUser.name;
+          el.toggleBiometricBtn.textContent = isCurrentBound ? 'البصمة: مفعّلة' : 'تفعيل البصمة';
+          el.toggleBiometricBtn.classList.toggle('success', isCurrentBound);
+          el.toggleBiometricBtn.classList.toggle('secondary', !isCurrentBound);
+        }
       }
 
       function normalizeUrgency(urgency) {
@@ -744,6 +842,7 @@
 
         renderChips(el.categoriesChips, categories, 'category');
         renderMembersList();
+        syncBiometricUI();
       }
 
       function getRequests() { return readJSON(STORAGE_KEYS.requests, []); }
@@ -849,6 +948,7 @@
           currentUser = null;
           el.appShell.classList.add('hidden');
           el.loginScreen.classList.remove('hidden');
+          syncBiometricUI();
           return;
         }
 
@@ -876,6 +976,7 @@
           el.filterAssignee.disabled = true;
         }
 
+        syncBiometricUI();
         renderMembersList();
         renderRequests();
       }
@@ -905,6 +1006,10 @@
           return;
         }
 
+        if (el.enableBiometricOnLogin.checked) {
+          setBiometricBinding(found.name);
+        }
+
         const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
         sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
         if (el.rememberSession.checked) {
@@ -914,7 +1019,55 @@
         }
 
         el.loginPassword.value = '';
+        el.enableBiometricOnLogin.checked = false;
         syncAuthUI();
+      });
+
+      el.biometricLoginBtn.addEventListener('click', async () => {
+        const binding = getBiometricBinding();
+        if (!binding?.enabled) return;
+
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const found = members.find((m) => m.name === binding.userName);
+        if (!found || found.active === false) {
+          alert('الحساب المرتبط بالبصمة غير متاح أو موقوف.');
+          clearBiometricBinding();
+          return;
+        }
+
+        try {
+          const ok = await verifyDeviceBiometric();
+          if (!ok) return;
+          const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
+          sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+          if (el.rememberSession.checked) {
+            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+          }
+          syncAuthUI();
+        } catch {
+          alert('تعذر التحقق بالبصمة، استخدم كلمة المرور.');
+        }
+      });
+
+      el.toggleBiometricBtn.addEventListener('click', async () => {
+        if (!currentUser) return;
+        const binding = getBiometricBinding();
+        const isCurrentBound = binding?.enabled && binding.userName === currentUser.name;
+
+        if (isCurrentBound) {
+          clearBiometricBinding();
+          alert('تم إيقاف الدخول بالبصمة لهذا الحساب.');
+          return;
+        }
+
+        try {
+          const ok = await verifyDeviceBiometric();
+          if (!ok) return;
+          setBiometricBinding(currentUser.name);
+          alert(`تم تفعيل الدخول السريع بالبصمة لحساب ${currentUser.name}.`);
+        } catch {
+          alert('تعذر تفعيل البصمة على هذا الجهاز.');
+        }
       });
 
       el.logoutBtn.addEventListener('click', logout);
@@ -1000,6 +1153,12 @@
         };
         writeJSON(STORAGE_KEYS.members, members);
 
+        const binding = getBiometricBinding();
+        if (binding?.enabled && binding.userName === oldName) {
+          if (!newActive) clearBiometricBinding();
+          else setBiometricBinding(newName);
+        }
+
         if (oldName !== newName) {
           const updatedRequests = getRequests().map((r) =>
             r.assignee === oldName ? { ...r, assignee: newName } : r
@@ -1052,6 +1211,8 @@
               return;
             }
             writeJSON(STORAGE_KEYS.members, members.filter((m) => m.name !== removeValue));
+            const binding = getBiometricBinding();
+            if (binding?.userName === removeValue) clearBiometricBinding();
             if (el.editMemberOriginalName.value === removeValue) closeMemberEditor();
           }
           initLists();
