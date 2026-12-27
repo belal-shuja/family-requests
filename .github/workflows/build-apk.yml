@@ -48,9 +48,10 @@ jobs:
 
       - name: Apply app launcher icon from assets/orders-box.png
         run: |
+          python3 -m pip install --quiet Pillow
           python3 - <<'EOF'
           from pathlib import Path
-          import shutil
+          from PIL import Image
 
           src = Path("assets/orders-box.png")
           res_root = Path("android/app/src/main/res")
@@ -62,31 +63,26 @@ jobs:
               "mipmap-xxxhdpi": 192,
           }
           if not src.exists() or not res_root.exists():
-              print("Icon source or res dir missing, skipping.")
-              raise SystemExit(0)
+              raise SystemExit("Missing assets/orders-box.png or android res folder")
 
-          try:
-              from PIL import Image
-              img = Image.open(src).convert("RGBA")
-              for folder, px in sizes.items():
-                  target_dir = res_root / folder
-                  if not target_dir.exists():
-                      continue
-                  resized = img.resize((px, px), Image.Resampling.LANCZOS)
-                  for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                      p = target_dir / name
-                      if p.exists():
-                          resized.save(p)
-              print("Launcher icons updated with Pillow.")
-          except Exception as e:
-              print("Pillow fallback:", e)
-              for folder in sizes:
-                  target_dir = res_root / folder
-                  if target_dir.exists():
-                      for name in ("ic_launcher.png", "ic_launcher_round.png"):
-                          p = target_dir / name
-                          if p.exists():
-                              shutil.copyfile(src, p)
+          base = Image.open(src).convert("RGBA")
+          bg = Image.new("RGBA", base.size, (13, 83, 81, 255))
+          composed = Image.alpha_composite(bg, base)
+
+          for folder, px in sizes.items():
+              target_dir = res_root / folder
+              target_dir.mkdir(parents=True, exist_ok=True)
+              resized = composed.resize((px, px), Image.Resampling.LANCZOS).convert("RGB")
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  resized.save(target_dir / name)
+
+          anydpi = res_root / "mipmap-anydpi-v26"
+          if anydpi.exists():
+              for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+                  p = anydpi / xml_name
+                  if p.exists():
+                      p.unlink()
+          print("Updated all mipmap icons cleanly.")
           EOF
 
       - name: Bump versionCode in build.gradle
