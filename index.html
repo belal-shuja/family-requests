@@ -35,7 +35,6 @@
 
     .hidden { display: none !important; }
 
-    /* 1) شاشة الافتتاح: صورة المنتجات المبعثرة فقط */
     #splashScreen {
       position: fixed;
       inset: 0;
@@ -50,7 +49,6 @@
     }
     #splashScreen.fade-out { opacity: 0; pointer-events: none; }
 
-    /* 2) شاشة الدخول */
     #loginScreen {
       min-height: 100dvh;
       display: flex;
@@ -133,7 +131,6 @@
       text-align: center;
     }
 
-    /* واجهة التطبيق الرئيسي */
     .app-wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
 
     .top-nav {
@@ -312,7 +309,6 @@
     }
     .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
 
-    /* بطاقات الأفراد وصندوق التعديل */
     .member-row {
       display: flex;
       flex-wrap: wrap;
@@ -348,10 +344,8 @@
 </head>
 <body>
 
-  <!-- شاشة الافتتاح: صورة المنتجات المبعثرة فقط -->
   <div id="splashScreen" aria-label="شاشة البداية"></div>
 
-  <!-- شاشة الدخول -->
   <section id="loginScreen" class="hidden">
     <form id="loginForm" class="login-container">
       <div class="login-header">
@@ -396,7 +390,6 @@
     </form>
   </section>
 
-  <!-- التطبيق الرئيسي -->
   <main id="appShell" class="app-wrap hidden">
     <header class="top-nav">
       <div>
@@ -687,18 +680,31 @@
         return parts.length ? parts.join(' - ') : String(err);
       }
 
+      function collectPluginMethods(obj) {
+        if (!obj) return [];
+        const names = new Set();
+        let cur = obj;
+        for (let i = 0; i < 3 && cur; i += 1) {
+          Object.getOwnPropertyNames(cur).forEach((k) => names.add(k));
+          cur = Object.getPrototypeOf(cur);
+        }
+        return [...names].filter((k) => typeof obj[k] === 'function');
+      }
+
       async function verifyDeviceBiometric() {
         const cap = window.Capacitor;
         const plugins = cap?.Plugins || {};
         const nativeBio =
-          plugins.BiometricAuthNative ||
           plugins.BiometricAuth ||
+          plugins.BiometricAuthNative ||
           plugins.NativeBiometric;
 
         if (!nativeBio) {
           const registered = Object.keys(plugins).join(', ') || 'none';
           throw new Error(`BIOMETRIC_UNAVAILABLE: الإضافة غير مسجلة في Capacitor.Plugins (المسجل: ${registered})`);
         }
+
+        const availableMethods = collectPluginMethods(nativeBio);
 
         if (typeof nativeBio.checkBiometry === 'function') {
           const info = await nativeBio.checkBiometry();
@@ -723,7 +729,9 @@
           return true;
         }
 
-        throw new Error('BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق مدعومة');
+        throw new Error(
+          `BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق مدعومة (الدوال المتاحة: ${availableMethods.join(', ') || 'لا يوجد'})`
+        );
       }
 
       function syncBiometricUI() {
