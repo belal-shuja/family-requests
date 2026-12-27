@@ -690,7 +690,10 @@
       async function verifyDeviceBiometric() {
         const cap = window.Capacitor;
         const plugins = cap?.Plugins || {};
-        const nativeBio = plugins.BiometricAuth || plugins.NativeBiometric;
+        const nativeBio =
+  plugins.BiometricAuthNative ||
+  plugins.BiometricAuth ||
+  plugins.NativeBiometric;
 
         if (!nativeBio) {
           const registered = Object.keys(plugins).join(', ') || 'none';
