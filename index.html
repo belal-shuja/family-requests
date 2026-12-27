@@ -17,7 +17,7 @@
       --border: #e2e8f0;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -201,6 +201,8 @@
       gap: 6px;
     }
     button:hover { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    button.secondary:hover { background: #cbd5e1; }
     button.danger { background: var(--danger); color: #fff; }
     button.success { background: var(--success); color: #fff; }
 
@@ -267,6 +269,39 @@
       cursor: pointer;
     }
     .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
+
+    /* بطاقات الأفراد وصندوق التعديل */
+    .member-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: #f8fafc;
+    }
+    .member-info strong { display: block; font-size: 0.96rem; }
+    .member-info small { color: var(--muted); font-size: 0.82rem; }
+    .badge-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-admin { background: #ccfbf1; color: #0f766e; }
+    .badge-disabled { background: #fee2e2; color: #991b1b; }
+    .edit-box {
+      border: 1px dashed #0d5351;
+      background: #f0fdfa;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+    }
   </style>
 </head>
 <body>
@@ -408,20 +443,60 @@
     <section id="manageTab" class="hidden">
       <div class="card">
         <h3>إدارة أفراد الأسرة</h3>
-        <div class="field">
-          <label for="newMemberName">اسم الفرد</label>
-          <input id="newMemberName" type="text" required />
+        <div class="grid-2">
+          <div class="field">
+            <label for="newMemberName">اسم الفرد</label>
+            <input id="newMemberName" type="text" placeholder="مثال: سارة" />
+          </div>
+          <div class="field">
+            <label for="newMemberPass">كلمة المرور</label>
+            <input id="newMemberPass" type="password" placeholder="أدخل كلمة المرور" />
+          </div>
         </div>
-        <div class="field">
-          <label for="newMemberPass">كلمة المرور</label>
-          <input id="newMemberPass" type="password" required />
+        <div class="grid-2">
+          <label class="check-row" for="isMemberAdmin">
+            <input id="isMemberAdmin" type="checkbox" />
+            صلاحيات مسؤول نظام
+          </label>
+          <label class="check-row" for="isMemberActive">
+            <input id="isMemberActive" type="checkbox" checked />
+            الحساب نشط
+          </label>
         </div>
-        <label class="check-row" for="isMemberAdmin">
-          <input id="isMemberAdmin" type="checkbox" />
-          صلاحيات مسؤول نظام
-        </label>
-        <button type="button" id="addMemberBtn" style="margin-top: 6px;">إضافة</button>
-        <div id="membersChips" class="chip-list"></div>
+        <button type="button" id="addMemberBtn" style="margin-top: 6px;">إضافة فرد جديد</button>
+
+        <div id="membersList"></div>
+
+        <div id="editMemberBox" class="edit-box hidden">
+          <h4 style="margin: 0 0 10px; color: var(--primary);">
+            تعديل بيانات الفرد: <span id="editingMemberLabel"></span>
+          </h4>
+          <input type="hidden" id="editMemberOriginalName" />
+          <div class="grid-2">
+            <div class="field">
+              <label for="editMemberName">الاسم</label>
+              <input id="editMemberName" type="text" />
+            </div>
+            <div class="field">
+              <label for="editMemberPass">كلمة مرور جديدة (اختياري)</label>
+              <input id="editMemberPass" type="password" placeholder="اتركه فارغًا للإبقاء على الحالية" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="check-row" for="editMemberAdmin">
+              <input id="editMemberAdmin" type="checkbox" />
+              صلاحيات مسؤول نظام
+            </label>
+            <label class="check-row" for="editMemberActive">
+              <input id="editMemberActive" type="checkbox" />
+              الحساب نشط
+            </label>
+          </div>
+          <div class="actions">
+            <button type="button" id="saveMemberEditBtn" class="success">حفظ التعديلات</button>
+            <button type="button" id="cancelMemberEditBtn" class="secondary">إلغاء</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -446,9 +521,9 @@
 
       const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
       const DEFAULT_MEMBERS = [
-        { name: 'الأب', pass: '1234', isAdmin: true },
-        { name: 'الأم', pass: '1234', isAdmin: true },
-        { name: 'محمد', pass: '1122', isAdmin: false }
+        { name: 'الأب', pass: '1234', isAdmin: true, active: true },
+        { name: 'الأم', pass: '1234', isAdmin: true, active: true },
+        { name: 'محمد', pass: '1122', isAdmin: false, active: true }
       ];
 
       const URGENCY_LABELS = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
@@ -484,8 +559,18 @@
         newMemberName: document.getElementById('newMemberName'),
         newMemberPass: document.getElementById('newMemberPass'),
         isMemberAdmin: document.getElementById('isMemberAdmin'),
+        isMemberActive: document.getElementById('isMemberActive'),
         addMemberBtn: document.getElementById('addMemberBtn'),
-        membersChips: document.getElementById('membersChips'),
+        membersList: document.getElementById('membersList'),
+        editMemberBox: document.getElementById('editMemberBox'),
+        editingMemberLabel: document.getElementById('editingMemberLabel'),
+        editMemberOriginalName: document.getElementById('editMemberOriginalName'),
+        editMemberName: document.getElementById('editMemberName'),
+        editMemberPass: document.getElementById('editMemberPass'),
+        editMemberAdmin: document.getElementById('editMemberAdmin'),
+        editMemberActive: document.getElementById('editMemberActive'),
+        saveMemberEditBtn: document.getElementById('saveMemberEditBtn'),
+        cancelMemberEditBtn: document.getElementById('cancelMemberEditBtn'),
         newCategoryInput: document.getElementById('newCategoryInput'),
         addCategoryBtn: document.getElementById('addCategoryBtn'),
         categoriesChips: document.getElementById('categoriesChips')
@@ -513,6 +598,16 @@
           .replaceAll('<', '&lt;')
           .replaceAll('>', '&gt;')
           .replaceAll('"', '&quot;');
+      }
+
+      function normalizeMembers(rawMembers) {
+        const source = Array.isArray(rawMembers) && rawMembers.length ? rawMembers : DEFAULT_MEMBERS;
+        return source.map((m) => ({
+          name: m.name,
+          pass: m.pass,
+          isAdmin: Boolean(m.isAdmin),
+          active: m.active === undefined ? true : Boolean(m.active)
+        }));
       }
 
       function renderSelectOptions(selectEl, items, selectedValue = '', includeEmpty = false, emptyLabel = 'غير محدد') {
@@ -543,21 +638,59 @@
           container.innerHTML = '<span class="hint">لا توجد عناصر.</span>';
           return;
         }
-        container.innerHTML = items.map((item) => {
-          const label = typeof item === 'string' ? item : `${item.name} (${item.isAdmin ? 'مسؤول' : 'فرد'})`;
-          const val = typeof item === 'string' ? item : item.name;
-          return `
-            <span class="chip">
-              <span>${escapeHtml(label)}</span>
-              <button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(val)}">حذف</button>
-            </span>
-          `;
-        }).join('');
+        container.innerHTML = items.map((item) => `
+          <span class="chip">
+            <span>${escapeHtml(item)}</span>
+            <button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(item)}">حذف</button>
+          </span>
+        `).join('');
+      }
+
+      function renderMembersList() {
+        if (!el.membersList) return;
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+
+        el.membersList.innerHTML = members.map((m) => `
+          <div class="member-row">
+            <div class="member-info">
+              <strong>
+                ${escapeHtml(m.name)}
+                ${m.isAdmin ? '<span class="badge-pill badge-admin">مسؤول</span>' : ''}
+                ${!m.active ? '<span class="badge-pill badge-disabled">موقوف</span>' : ''}
+              </strong>
+              <small>كلمة المرور محفوظة • ${m.active ? 'نشط' : 'موقوف'}</small>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary" data-edit-member="${escapeHtml(m.name)}" style="padding: 6px 10px; font-size: 0.84rem;">تعديل</button>
+              ${m.name !== currentUser?.name ? `<button type="button" class="danger" data-remove-kind="member" data-remove-value="${escapeHtml(m.name)}" style="padding: 6px 10px; font-size: 0.84rem;">حذف</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function openMemberEditor(name) {
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const target = members.find((m) => m.name === name);
+        if (!target) return;
+
+        el.editMemberOriginalName.value = target.name;
+        el.editingMemberLabel.textContent = target.name;
+        el.editMemberName.value = target.name;
+        el.editMemberPass.value = '';
+        el.editMemberAdmin.checked = target.isAdmin;
+        el.editMemberActive.checked = target.active;
+        el.editMemberBox.classList.remove('hidden');
+      }
+
+      function closeMemberEditor() {
+        el.editMemberBox.classList.add('hidden');
+        el.editMemberOriginalName.value = '';
+        el.editMemberPass.value = '';
       }
 
       function initLists() {
         const categories = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
 
         writeJSON(STORAGE_KEYS.categories, categories);
         writeJSON(STORAGE_KEYS.members, members);
@@ -570,7 +703,7 @@
         renderSelectOptions(el.filterAssignee, memberNames, '', true, 'كل المسؤولين');
 
         renderChips(el.categoriesChips, categories, 'category');
-        renderChips(el.membersChips, members, 'member');
+        renderMembersList();
       }
 
       function getRequests() { return readJSON(STORAGE_KEYS.requests, []); }
@@ -586,7 +719,7 @@
 
       function renderAssigneeStats() {
         if (!currentUser?.isAdmin) return;
-        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS).map((m) => m.name);
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).map((m) => m.name);
         const requests = getRequests();
         const names = [...new Set([...members, ...requests.map((r) => r.assignee).filter(Boolean)])];
 
@@ -700,6 +833,7 @@
           el.filterAssignee.disabled = true;
         }
 
+        renderMembersList();
         renderRequests();
       }
 
@@ -716,11 +850,15 @@
         e.preventDefault();
         const username = el.loginUserSelect.value;
         const password = el.loginPassword.value;
-        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
         const found = members.find((m) => m.name === username);
 
         if (!found || found.pass !== password) {
           alert('كلمة المرور غير صحيحة.');
+          return;
+        }
+        if (found.active === false) {
+          alert('هذا الحساب موقوف حاليًا، راجع مسؤول النظام.');
           return;
         }
 
@@ -760,25 +898,96 @@
       });
 
       el.addMemberBtn.addEventListener('click', () => {
+        if (!currentUser?.isAdmin) return;
         const name = el.newMemberName.value.trim();
         const pass = el.newMemberPass.value;
         const isAdmin = Boolean(el.isMemberAdmin.checked);
+        const active = Boolean(el.isMemberActive.checked);
         if (!name || !pass) return;
 
-        const members = readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS);
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
         const idx = members.findIndex((m) => m.name === name);
-        if (idx >= 0) members[idx] = { name, pass, isAdmin };
-        else members.push({ name, pass, isAdmin });
+        if (idx >= 0) members[idx] = { name, pass, isAdmin, active };
+        else members.push({ name, pass, isAdmin, active });
 
         writeJSON(STORAGE_KEYS.members, members);
         el.newMemberName.value = '';
         el.newMemberPass.value = '';
         el.isMemberAdmin.checked = false;
+        el.isMemberActive.checked = true;
         initLists();
         renderAssigneeStats();
       });
 
+      el.saveMemberEditBtn.addEventListener('click', () => {
+        if (!currentUser?.isAdmin) return;
+        const oldName = el.editMemberOriginalName.value;
+        const newName = el.editMemberName.value.trim();
+        const newPass = el.editMemberPass.value;
+        const newAdmin = Boolean(el.editMemberAdmin.checked);
+        const newActive = Boolean(el.editMemberActive.checked);
+
+        if (!newName) {
+          alert('يرجى إدخال اسم الفرد.');
+          return;
+        }
+
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const idx = members.findIndex((m) => m.name === oldName);
+        if (idx < 0) return;
+
+        const duplicate = members.some((m, i) => i !== idx && m.name === newName);
+        if (duplicate) {
+          alert('يوجد فرد آخر بهذا الاسم بالفعل.');
+          return;
+        }
+
+        const activeAdminsCount = members.filter((m) => m.isAdmin && m.active).length;
+        const wasActiveAdmin = members[idx].isAdmin && members[idx].active;
+        if (wasActiveAdmin && (!newAdmin || !newActive) && activeAdminsCount <= 1) {
+          alert('يجب الإبقاء على مسؤول نشط واحد على الأقل.');
+          return;
+        }
+
+        members[idx] = {
+          name: newName,
+          pass: newPass ? newPass : members[idx].pass,
+          isAdmin: newAdmin,
+          active: newActive
+        };
+        writeJSON(STORAGE_KEYS.members, members);
+
+        if (oldName !== newName) {
+          const updatedRequests = getRequests().map((r) =>
+            r.assignee === oldName ? { ...r, assignee: newName } : r
+          );
+          saveRequests(updatedRequests);
+        }
+
+        if (currentUser.name === oldName) {
+          const updatedSession = { name: newName, isAdmin: newAdmin };
+          sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(updatedSession));
+          if (localStorage.getItem(STORAGE_KEYS.session)) {
+            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(updatedSession));
+          }
+          currentUser = updatedSession;
+          syncAuthUI();
+        }
+
+        closeMemberEditor();
+        initLists();
+        renderRequests();
+      });
+
+      el.cancelMemberEditBtn.addEventListener('click', closeMemberEditor);
+
       document.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('button[data-edit-member]');
+        if (editBtn && currentUser?.isAdmin) {
+          openMemberEditor(editBtn.dataset.editMember);
+          return;
+        }
+
         const statBox = e.target.closest('[data-stat-assignee]');
         if (statBox && currentUser?.isAdmin) {
           el.filterAssignee.value = statBox.dataset.statAssignee;
@@ -792,7 +1001,15 @@
           if (removeKind === 'category') {
             writeJSON(STORAGE_KEYS.categories, readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).filter((x) => x !== removeValue));
           } else if (removeKind === 'member' && removeValue !== currentUser.name) {
-            writeJSON(STORAGE_KEYS.members, readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS).filter((m) => m.name !== removeValue));
+            const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+            const target = members.find((m) => m.name === removeValue);
+            const activeAdminsCount = members.filter((m) => m.isAdmin && m.active).length;
+            if (target?.isAdmin && target.active && activeAdminsCount <= 1) {
+              alert('لا يمكن حذف آخر مسؤول نشط.');
+              return;
+            }
+            writeJSON(STORAGE_KEYS.members, members.filter((m) => m.name !== removeValue));
+            if (el.editMemberOriginalName.value === removeValue) closeMemberEditor();
           }
           initLists();
           renderAssigneeStats();
