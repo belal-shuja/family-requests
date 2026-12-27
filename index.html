@@ -151,14 +151,15 @@
     .top-nav small { opacity: 0.92; font-size: 0.84rem; }
 
     .nav-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 14px;
     }
 
     .tab-btn {
-      padding: 12px;
+      flex: 1 1 140px;
+      padding: 11px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -402,8 +403,9 @@
       </div>
     </header>
 
-    <nav class="nav-tabs">
-      <button type="button" class="tab-btn active" data-tab="requestsTab">الطلبات والتنفيذ</button>
+    <nav class="nav-tabs" aria-label="أقسام التطبيق">
+      <button type="button" class="tab-btn active" data-tab="requestsTab">الطلبات</button>
+      <button type="button" class="tab-btn" data-tab="addRequestTab">إضافة طلب</button>
       <button type="button" class="tab-btn" id="manageTabBtn" data-tab="manageTab">الإعدادات والأفراد</button>
     </nav>
 
@@ -413,8 +415,32 @@
         <div id="assigneeStats" class="stats-container"></div>
       </div>
 
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <button type="button" id="goToAddRequestBtn" style="padding: 6px 12px; font-size: 0.85rem;">+ إضافة طلب</button>
+            <select id="filterStatus" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="all">الكل</option>
+              <option value="open">قيد التنفيذ</option>
+              <option value="done">المكتملة</option>
+            </select>
+            <select id="filterAssignee" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="">كل المسؤولين</option>
+            </select>
+          </div>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+    </section>
+
+    <section id="addRequestTab" class="hidden">
       <form id="requestForm" class="card">
-        <h3>إضافة طلب جديد</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">إضافة طلب جديد</h3>
+          <button type="button" id="backToRequestsBtn" class="secondary" style="padding: 6px 12px; font-size: 0.85rem;">العودة للطلبات</button>
+        </div>
+
         <div class="field">
           <label for="taskTitle">عنوان الطلب</label>
           <input id="taskTitle" type="text" required />
@@ -467,25 +493,11 @@
           تفعيل التنبيه
         </label>
 
-        <button type="submit" style="margin-top: 8px;">حفظ الطلب</button>
-      </form>
-
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-          <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <select id="filterStatus" style="padding: 6px; font-size: 0.85rem; width: auto;">
-              <option value="all">الكل</option>
-              <option value="open">قيد التنفيذ</option>
-              <option value="done">المكتملة</option>
-            </select>
-            <select id="filterAssignee" style="padding: 6px; font-size: 0.85rem; width: auto;">
-              <option value="">كل المسؤولين</option>
-            </select>
-          </div>
+        <div class="actions" style="margin-top: 10px;">
+          <button type="submit">حفظ الطلب</button>
+          <button type="button" id="cancelAddRequestBtn" class="secondary">إلغاء</button>
         </div>
-        <div id="requestsList"></div>
-      </div>
+      </form>
     </section>
 
     <section id="manageTab" class="hidden">
@@ -594,6 +606,9 @@
         userRoleBadge: document.getElementById('userRoleBadge'),
         logoutBtn: document.getElementById('logoutBtn'),
         manageTabBtn: document.getElementById('manageTabBtn'),
+        goToAddRequestBtn: document.getElementById('goToAddRequestBtn'),
+        backToRequestsBtn: document.getElementById('backToRequestsBtn'),
+        cancelAddRequestBtn: document.getElementById('cancelAddRequestBtn'),
         statsCard: document.getElementById('statsCard'),
         assigneeStats: document.getElementById('assigneeStats'),
         requestForm: document.getElementById('requestForm'),
@@ -653,6 +668,21 @@
           .replaceAll('<', '&lt;')
           .replaceAll('>', '&gt;')
           .replaceAll('"', '&quot;');
+      }
+
+      function switchTab(tabId) {
+        if (tabId === 'manageTab' && !currentUser?.isAdmin) {
+          tabId = 'requestsTab';
+        }
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tabId);
+        });
+        document.getElementById('requestsTab').classList.toggle('hidden', tabId !== 'requestsTab');
+        document.getElementById('addRequestTab').classList.toggle('hidden', tabId !== 'addRequestTab');
+        document.getElementById('manageTab').classList.toggle('hidden', tabId !== 'manageTab');
+        if (tabId === 'addRequestTab') {
+          el.title?.focus();
+        }
       }
 
       function getBiometricBinding() {
@@ -1012,11 +1042,12 @@
         } else {
           el.statsCard.classList.add('hidden');
           el.manageTabBtn.classList.add('hidden');
-          document.getElementById('manageTab').classList.add('hidden');
-          document.getElementById('requestsTab').classList.remove('hidden');
           el.filterAssignee.value = currentUser.name;
           el.filterAssignee.disabled = true;
         }
+
+        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab || 'requestsTab';
+        switchTab(activeTab);
 
         syncBiometricUI();
         renderMembersList();
@@ -1026,6 +1057,7 @@
       function logout() {
         sessionStorage.removeItem(STORAGE_KEYS.session);
         localStorage.removeItem(STORAGE_KEYS.session);
+        switchTab('requestsTab');
         syncAuthUI();
       }
 
@@ -1062,6 +1094,7 @@
 
         el.loginPassword.value = '';
         el.enableBiometricOnLogin.checked = false;
+        switchTab('requestsTab');
         syncAuthUI();
       });
 
@@ -1085,6 +1118,7 @@
           if (el.rememberSession.checked) {
             localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
           }
+          switchTab('requestsTab');
           syncAuthUI();
         } catch (err) {
           const detail = formatErrorDetail(err);
@@ -1128,14 +1162,13 @@
 
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          if (btn.dataset.tab === 'manageTab' && !currentUser?.isAdmin) return;
-          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          const targetId = btn.dataset.tab;
-          document.getElementById('requestsTab').classList.toggle('hidden', targetId !== 'requestsTab');
-          document.getElementById('manageTab').classList.toggle('hidden', targetId !== 'manageTab');
+          switchTab(btn.dataset.tab);
         });
       });
+
+      el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
+      el.backToRequestsBtn?.addEventListener('click', () => switchTab('requestsTab'));
+      el.cancelAddRequestBtn?.addEventListener('click', () => switchTab('requestsTab'));
 
       el.addCategoryBtn.addEventListener('click', () => {
         const val = el.newCategoryInput.value.trim();
@@ -1321,6 +1354,7 @@
         el.reminderType.value = 'none';
         syncReminderFields();
         renderRequests();
+        switchTab('requestsTab');
       });
 
       el.filterStatus.addEventListener('change', renderRequests);
