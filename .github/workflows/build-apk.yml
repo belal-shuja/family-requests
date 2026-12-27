@@ -41,7 +41,7 @@ jobs:
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @aparajita/capacitor-biometric-auth@6
           npx cap init "Family Requests" "com.balshuja.familyrequests" --web-dir=www
           npx cap add android
           npx cap sync android
