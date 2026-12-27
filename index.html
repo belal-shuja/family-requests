@@ -15,6 +15,12 @@
       --danger: #e11d48;
       --success: #10b981;
       --border: #e2e8f0;
+      --prio-normal: #0284c7;
+      --prio-normal-bg: #e0f2fe;
+      --prio-important: #d97706;
+      --prio-important-bg: #fef3c7;
+      --prio-urgent: #dc2626;
+      --prio-urgent-bg: #fee2e2;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -239,13 +245,29 @@
       padding: 12px 14px;
       margin-bottom: 10px;
       background: #fff;
-      border-right: 4px solid var(--primary);
+      border-right: 5px solid var(--prio-normal);
     }
+    .task-card.prio-normal { border-right-color: var(--prio-normal); }
+    .task-card.prio-important { border-right-color: var(--prio-important); background: #fffdf7; }
+    .task-card.prio-urgent { border-right-color: var(--prio-urgent); background: #fff7f7; }
     .task-card.done { border-right-color: var(--success); opacity: 0.78; background: #f8fafc; }
+
     .task-title { font-weight: 800; font-size: 1.02rem; margin-bottom: 5px; }
     .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
-    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 0.84rem; margin-bottom: 8px; }
+    .meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 0.84rem; margin-bottom: 8px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .prio-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .prio-badge.prio-normal { background: var(--prio-normal-bg); color: var(--prio-normal); }
+    .prio-badge.prio-important { background: var(--prio-important-bg); color: var(--prio-important); }
+    .prio-badge.prio-urgent { background: var(--prio-urgent-bg); color: var(--prio-urgent); }
 
     .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .chip {
@@ -600,6 +622,24 @@
           .replaceAll('"', '&quot;');
       }
 
+      function normalizeUrgency(urgency) {
+        return ['normal', 'important', 'urgent'].includes(urgency) ? urgency : 'normal';
+      }
+
+      function syncUrgencySelectStyle() {
+        const val = normalizeUrgency(el.urgency.value);
+        const palette = {
+          normal: { border: '#0284c7', bg: '#e0f2fe', color: '#0369a1' },
+          important: { border: '#d97706', bg: '#fef3c7', color: '#b45309' },
+          urgent: { border: '#dc2626', bg: '#fee2e2', color: '#b91c1c' }
+        };
+        const p = palette[val];
+        el.urgency.style.borderColor = p.border;
+        el.urgency.style.backgroundColor = p.bg;
+        el.urgency.style.color = p.color;
+        el.urgency.style.fontWeight = '800';
+      }
+
       function normalizeMembers(rawMembers) {
         const source = Array.isArray(rawMembers) && rawMembers.length ? rawMembers : DEFAULT_MEMBERS;
         return source.map((m) => ({
@@ -755,23 +795,26 @@
           return;
         }
 
-        el.requestsList.innerHTML = list.map((req) => `
-          <div class="task-card ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}">
-            <div class="task-title">${escapeHtml(req.title)}</div>
-            <div class="meta-tags">
-              <span>${escapeHtml(req.category || '-')}</span>
-              <span>${escapeHtml(URGENCY_LABELS[req.urgency] || 'عادي')}</span>
-              <span>${escapeHtml(req.assignee || 'غير محدد')}</span>
-              <span>${escapeHtml(describeReminder(req))}</span>
+        el.requestsList.innerHTML = list.map((req) => {
+          const prio = normalizeUrgency(req.urgency);
+          return `
+            <div class="task-card prio-${prio} ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}">
+              <div class="task-title">${escapeHtml(req.title)}</div>
+              <div class="meta-tags">
+                <span class="prio-badge prio-${prio}">${escapeHtml(URGENCY_LABELS[prio])}</span>
+                <span>${escapeHtml(req.category || '-')}</span>
+                <span>${escapeHtml(req.assignee || 'غير محدد')}</span>
+                <span>${escapeHtml(describeReminder(req))}</span>
+              </div>
+              <div class="actions">
+                <button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">
+                  ${req.done ? 'إعادة فتح' : 'تم التنفيذ'}
+                </button>
+                ${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}
+              </div>
             </div>
-            <div class="actions">
-              <button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">
-                ${req.done ? 'إعادة فتح' : 'تم التنفيذ'}
-              </button>
-              ${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         renderAssigneeStats();
       }
@@ -1031,6 +1074,7 @@
         }
       });
 
+      el.urgency.addEventListener('change', syncUrgencySelectStyle);
       el.reminderType.addEventListener('change', syncReminderFields);
 
       el.requestForm.addEventListener('submit', (e) => {
@@ -1044,7 +1088,7 @@
           id: String(Date.now()),
           title,
           category: el.category.value || '',
-          urgency: el.urgency.value || 'normal',
+          urgency: normalizeUrgency(el.urgency.value),
           assignee: el.assignee.value || '',
           reminderType,
           reminderAt: el.reminder.value || '',
@@ -1055,6 +1099,8 @@
         saveRequests(list);
 
         el.title.value = '';
+        el.urgency.value = 'normal';
+        syncUrgencySelectStyle();
         el.reminder.value = '';
         el.reminderTime.value = '';
         el.reminderType.value = 'none';
@@ -1066,6 +1112,7 @@
       el.filterAssignee.addEventListener('change', renderRequests);
 
       initLists();
+      syncUrgencySelectStyle();
       syncReminderFields();
       syncAuthUI();
     })();
