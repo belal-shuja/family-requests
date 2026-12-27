@@ -46,15 +46,60 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Apply app launcher icon from assets/orders-box.png
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import shutil
+
+          src = Path("assets/orders-box.png")
+          res_root = Path("android/app/src/main/res")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          if not src.exists() or not res_root.exists():
+              print("Icon source or res dir missing, skipping.")
+              raise SystemExit(0)
+
+          try:
+              from PIL import Image
+              img = Image.open(src).convert("RGBA")
+              for folder, px in sizes.items():
+                  target_dir = res_root / folder
+                  if not target_dir.exists():
+                      continue
+                  resized = img.resize((px, px), Image.Resampling.LANCZOS)
+                  for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                      p = target_dir / name
+                      if p.exists():
+                          resized.save(p)
+              print("Launcher icons updated with Pillow.")
+          except Exception as e:
+              print("Pillow fallback:", e)
+              for folder in sizes:
+                  target_dir = res_root / folder
+                  if target_dir.exists():
+                      for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                          p = target_dir / name
+                          if p.exists():
+                              shutil.copyfile(src, p)
+          EOF
+
       - name: Bump versionCode in build.gradle
         run: |
           python3 - <<'EOF'
           from pathlib import Path
           p = Path("android/app/build.gradle")
           text = p.read_text(encoding="utf-8")
-          text = text.replace("versionCode 1", f"versionCode ${{ github.run_number }}", 1)
+          text = text.replace("versionCode 1", f"versionCode {__import__('os').environ.get('GITHUB_RUN_NUMBER', '1')}", 1)
           p.write_text(text, encoding="utf-8")
           EOF
+        env:
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
 
       - name: Build Debug APK
         run: |
