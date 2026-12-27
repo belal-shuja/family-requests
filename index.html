@@ -691,9 +691,9 @@
         const cap = window.Capacitor;
         const plugins = cap?.Plugins || {};
         const nativeBio =
-  plugins.BiometricAuthNative ||
-  plugins.BiometricAuth ||
-  plugins.NativeBiometric;
+          plugins.BiometricAuthNative ||
+          plugins.BiometricAuth ||
+          plugins.NativeBiometric;
 
         if (!nativeBio) {
           const registered = Object.keys(plugins).join(', ') || 'none';
