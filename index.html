@@ -695,16 +695,14 @@
         const cap = window.Capacitor;
         const plugins = cap?.Plugins || {};
         const nativeBio =
-          plugins.BiometricAuth ||
           plugins.BiometricAuthNative ||
+          plugins.BiometricAuth ||
           plugins.NativeBiometric;
 
         if (!nativeBio) {
           const registered = Object.keys(plugins).join(', ') || 'none';
           throw new Error(`BIOMETRIC_UNAVAILABLE: الإضافة غير مسجلة في Capacitor.Plugins (المسجل: ${registered})`);
         }
-
-        const availableMethods = collectPluginMethods(nativeBio);
 
         if (typeof nativeBio.checkBiometry === 'function') {
           const info = await nativeBio.checkBiometry();
@@ -713,24 +711,32 @@
           }
         }
 
+        const options = {
+          reason: 'تأكيد الدخول السريع إلى طلبات الأسرة',
+          cancelTitle: 'إلغاء',
+          allowDeviceCredential: true,
+          androidTitle: 'طلبات الأسرة',
+          androidSubtitle: 'التحقق بالبصمة'
+        };
+
+        if (typeof nativeBio.internalAuthenticate === 'function') {
+          await nativeBio.internalAuthenticate(options);
+          return true;
+        }
+
         if (typeof nativeBio.authenticate === 'function') {
-          await nativeBio.authenticate({
-            reason: 'تأكيد الدخول السريع إلى طلبات الأسرة',
-            cancelTitle: 'إلغاء',
-            allowDeviceCredential: true
-          });
+          await nativeBio.authenticate(options);
           return true;
         }
 
         if (typeof nativeBio.verify === 'function') {
-          await nativeBio.verify({
-            reason: 'تأكيد الدخول السريع إلى طلبات الأسرة'
-          });
+          await nativeBio.verify({ reason: options.reason });
           return true;
         }
 
+        const availableMethods = collectPluginMethods(nativeBio);
         throw new Error(
-          `BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق مدعومة (الدوال المتاحة: ${availableMethods.join(', ') || 'لا يوجد'})`
+          `BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق مدعومة (${availableMethods.join(', ') || 'لا يوجد'})`
         );
       }
 
