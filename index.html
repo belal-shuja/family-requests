@@ -835,8 +835,9 @@
           applyListsToUI(cats, members);
           renderRequests();
           setSyncStatus('متصل بالسحابة • محدّث');
-        } catch {
-          setSyncStatus('وضع أوفلاين (البيانات المحلية فعّالة)');
+        } catch (err) {
+          const msg = err?.message || String(err);
+          setSyncStatus(`أوفلاين (${msg}) • البيانات المحلية فعّالة`);
         }
       }
 
