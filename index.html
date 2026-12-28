@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>طلبات الأسرة</title>
+  <title>Family Requests — طلبات الأسرة</title>
   <style>
     :root {
       --bg: #f4f7f6;
@@ -117,19 +117,9 @@
       border-top: 1px solid var(--border);
     }
 
-    .bio-btn {
-      width: 100%;
-      padding: 11px;
-      background: #0f766e;
-      color: #fff;
-    }
+    .bio-btn { width: 100%; padding: 11px; background: #0f766e; color: #fff; }
     .bio-btn:hover { background: #115e59; }
-    .bio-status {
-      margin-top: 6px;
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
-    }
+    .bio-status { margin-top: 6px; font-size: 0.8rem; color: var(--muted); text-align: center; }
 
     .app-wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
 
@@ -148,14 +138,18 @@
     }
 
     .top-nav h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
-    .top-nav small { opacity: 0.92; font-size: 0.84rem; }
+    .top-nav small { opacity: 0.92; font-size: 0.84rem; display: block; }
 
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
+    .sync-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: rgba(255, 255, 255, 0.18);
     }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 
     .tab-btn {
       flex: 1 1 140px;
@@ -230,28 +224,11 @@
     button.danger { background: var(--danger); color: #fff; }
     button.success { background: var(--success); color: #fff; }
 
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 8px 0;
-      font-weight: 600;
-      font-size: 0.88rem;
-    }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 600; font-size: 0.88rem; }
     .check-row input { width: auto; transform: scale(1.1); }
 
-    .stats-container {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px;
-    }
-    .stat-box {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      background: #fafbfb;
-      cursor: pointer;
-    }
+    .stats-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .stat-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fafbfb; cursor: pointer; }
     .stat-name { font-weight: 800; font-size: 0.95rem; margin-bottom: 4px; color: var(--primary); }
     .stat-nums { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
     .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; margin-top: 6px; overflow: hidden; }
@@ -275,72 +252,23 @@
     .meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 0.84rem; margin-bottom: 8px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    .prio-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 800;
-    }
+    .prio-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
     .prio-badge.prio-normal { background: var(--prio-normal-bg); color: var(--prio-normal); }
     .prio-badge.prio-important { background: var(--prio-important-bg); color: var(--prio-important); }
     .prio-badge.prio-urgent { background: var(--prio-urgent-bg); color: var(--prio-urgent); }
 
     .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .chip {
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .chip .remove-btn {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 0;
-      border-radius: 999px;
-      padding: 2px 7px;
-      font-size: 0.75rem;
-      cursor: pointer;
-    }
+    .chip { background: #f1f5f9; border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; }
+    .chip .remove-btn { background: #fee2e2; color: #991b1b; border: 0; border-radius: 999px; padding: 2px 7px; font-size: 0.75rem; cursor: pointer; }
     .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
 
-    .member-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-top: 10px;
-      background: #f8fafc;
-    }
+    .member-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 10px; background: #f8fafc; }
     .member-info strong { display: block; font-size: 0.96rem; }
     .member-info small { color: var(--muted); font-size: 0.82rem; }
-    .badge-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      margin-right: 6px;
-    }
+    .badge-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-right: 6px; }
     .badge-admin { background: #ccfbf1; color: #0f766e; }
     .badge-disabled { background: #fee2e2; color: #991b1b; }
-    .edit-box {
-      border: 1px dashed #0d5351;
-      background: #f0fdfa;
-      border-radius: 14px;
-      padding: 14px;
-      margin-top: 12px;
-    }
+    .edit-box { border: 1px dashed #0d5351; background: #f0fdfa; border-radius: 14px; padding: 14px; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -350,13 +278,8 @@
   <section id="loginScreen" class="hidden">
     <form id="loginForm" class="login-container">
       <div class="login-header">
-        <img
-          src="./assets/orders-box.png"
-          alt="صندوق طلبات الأسرة"
-          class="login-box-img"
-          onerror="this.style.display='none'"
-        />
-        <h1>طلبات الأسرة</h1>
+        <img src="./assets/orders-box.png" alt="Family Requests" class="login-box-img" onerror="this.style.display='none'" />
+        <h1>Family Requests</h1>
         <p>اختر الحساب ثم أدخل كلمة المرور</p>
       </div>
 
@@ -394,10 +317,12 @@
   <main id="appShell" class="app-wrap hidden">
     <header class="top-nav">
       <div>
-        <h2>طلبات الأسرة</h2>
+        <h2>Family Requests</h2>
         <small id="userRoleBadge"></small>
+        <span id="syncStatusBadge" class="sync-pill">محلي فقط (أضف بيانات Supabase للمزامنة)</span>
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="refreshSyncBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">مزامنة</button>
         <button type="button" id="toggleBiometricBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">البصمة: متوقفة</button>
         <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
       </div>
@@ -572,6 +497,11 @@
 
   <script>
     (() => {
+      const SUPABASE_CONFIG = {
+        url: 'https://ndukcxrqkqnxfswbvoh.supabase.co',
+        anonKey: 'الصق_مفتاح_Publishable_الكامل_هنا'
+      };
+
       const STORAGE_KEYS = {
         requests: 'family_requests_items_v1',
         categories: 'family_requests_categories_v1',
@@ -586,7 +516,6 @@
         { name: 'الأم', pass: '1234', isAdmin: true, active: true },
         { name: 'محمد', pass: '1122', isAdmin: false, active: true }
       ];
-
       const URGENCY_LABELS = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
 
       const el = {
@@ -601,6 +530,8 @@
         biometricLoginBtn: document.getElementById('biometricLoginBtn'),
         biometricUserLabel: document.getElementById('biometricUserLabel'),
         biometricStatusText: document.getElementById('biometricStatusText'),
+        syncStatusBadge: document.getElementById('syncStatusBadge'),
+        refreshSyncBtn: document.getElementById('refreshSyncBtn'),
         toggleBiometricBtn: document.getElementById('toggleBiometricBtn'),
         appShell: document.getElementById('appShell'),
         userRoleBadge: document.getElementById('userRoleBadge'),
@@ -648,66 +579,66 @@
 
       let currentUser = null;
       let splashDismissed = false;
+      const cloudEnabled = Boolean(
+        SUPABASE_CONFIG.url &&
+        SUPABASE_CONFIG.anonKey &&
+        !SUPABASE_CONFIG.anonKey.includes('الصق_مفتاح_')
+      );
+
+      function setSyncStatus(text) {
+        if (el.syncStatusBadge) el.syncStatusBadge.textContent = text;
+      }
+
+      async function sbRequest(path, options = {}) {
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+        const res = await fetch(`${base}/rest/v1/${path}`, {
+          ...options,
+          headers: {
+            apikey: SUPABASE_CONFIG.anonKey,
+            Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation',
+            ...(options.headers || {})
+          }
+        });
+        if (!res.ok) throw new Error(`Supabase ${res.status}`);
+        return res.status === 204 ? null : res.json();
+      }
 
       function readJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
           return raw ? JSON.parse(raw) : fallback;
-        } catch {
-          return fallback;
-        }
+        } catch { return fallback; }
       }
 
-      function writeJSON(key, value) {
-        localStorage.setItem(key, JSON.stringify(value));
-      }
+      function writeJSON(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
 
       function escapeHtml(str) {
         return String(str)
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replaceAll('"', '&quot;');
+          .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
       }
 
       function switchTab(tabId) {
-        if (tabId === 'manageTab' && !currentUser?.isAdmin) {
-          tabId = 'requestsTab';
-        }
-        document.querySelectorAll('.tab-btn').forEach((b) => {
-          b.classList.toggle('active', b.dataset.tab === tabId);
-        });
+        if (tabId === 'manageTab' && !currentUser?.isAdmin) tabId = 'requestsTab';
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
         document.getElementById('requestsTab').classList.toggle('hidden', tabId !== 'requestsTab');
         document.getElementById('addRequestTab').classList.toggle('hidden', tabId !== 'addRequestTab');
         document.getElementById('manageTab').classList.toggle('hidden', tabId !== 'manageTab');
-        if (tabId === 'addRequestTab') {
-          el.title?.focus();
-        }
+        if (tabId === 'addRequestTab') el.title?.focus();
       }
 
-      function getBiometricBinding() {
-        return readJSON(STORAGE_KEYS.biometric, null);
-      }
-
+      function getBiometricBinding() { return readJSON(STORAGE_KEYS.biometric, null); }
       function setBiometricBinding(userName) {
-        writeJSON(STORAGE_KEYS.biometric, {
-          userName,
-          enabled: true,
-          enrolledAt: new Date().toISOString()
-        });
+        writeJSON(STORAGE_KEYS.biometric, { userName, enabled: true, enrolledAt: new Date().toISOString() });
         syncBiometricUI();
       }
-
-      function clearBiometricBinding() {
-        localStorage.removeItem(STORAGE_KEYS.biometric);
-        syncBiometricUI();
-      }
-
+      function clearBiometricBinding() { localStorage.removeItem(STORAGE_KEYS.biometric); syncBiometricUI(); }
       function formatErrorDetail(err) {
         if (!err) return '';
         if (typeof err === 'string') return err;
-        const parts = [err.code, err.message].filter(Boolean);
-        return parts.length ? parts.join(' - ') : String(err);
+        return [err.code, err.message].filter(Boolean).join(' - ') || String(err);
       }
 
       function collectPluginMethods(obj) {
@@ -724,57 +655,23 @@
       async function verifyDeviceBiometric() {
         const cap = window.Capacitor;
         const plugins = cap?.Plugins || {};
-        const nativeBio =
-          plugins.BiometricAuthNative ||
-          plugins.BiometricAuth ||
-          plugins.NativeBiometric;
-
-        if (!nativeBio) {
-          const registered = Object.keys(plugins).join(', ') || 'none';
-          throw new Error(`BIOMETRIC_UNAVAILABLE: الإضافة غير مسجلة في Capacitor.Plugins (المسجل: ${registered})`);
-        }
-
+        const nativeBio = plugins.BiometricAuthNative || plugins.BiometricAuth || plugins.NativeBiometric;
+        if (!nativeBio) throw new Error('BIOMETRIC_UNAVAILABLE: الإضافة غير مسجلة');
         if (typeof nativeBio.checkBiometry === 'function') {
           const info = await nativeBio.checkBiometry();
-          if (info && info.isAvailable === false) {
-            throw new Error(info.reason || info.code || 'البصمة غير متاحة على هذا الجهاز');
-          }
+          if (info && info.isAvailable === false) throw new Error(info.reason || info.code || 'البصمة غير متاحة');
         }
-
-        const options = {
-          reason: 'تأكيد الدخول السريع إلى طلبات الأسرة',
-          cancelTitle: 'إلغاء',
-          allowDeviceCredential: true,
-          androidTitle: 'طلبات الأسرة',
-          androidSubtitle: 'التحقق بالبصمة'
-        };
-
-        if (typeof nativeBio.internalAuthenticate === 'function') {
-          await nativeBio.internalAuthenticate(options);
-          return true;
-        }
-
-        if (typeof nativeBio.authenticate === 'function') {
-          await nativeBio.authenticate(options);
-          return true;
-        }
-
-        if (typeof nativeBio.verify === 'function') {
-          await nativeBio.verify({ reason: options.reason });
-          return true;
-        }
-
-        const availableMethods = collectPluginMethods(nativeBio);
-        throw new Error(
-          `BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق مدعومة (${availableMethods.join(', ') || 'لا يوجد'})`
-        );
+        const opts = { reason: 'تأكيد الدخول السريع إلى Family Requests', cancelTitle: 'إلغاء', allowDeviceCredential: true };
+        if (typeof nativeBio.internalAuthenticate === 'function') { await nativeBio.internalAuthenticate(opts); return true; }
+        if (typeof nativeBio.authenticate === 'function') { await nativeBio.authenticate(opts); return true; }
+        if (typeof nativeBio.verify === 'function') { await nativeBio.verify({ reason: opts.reason }); return true; }
+        throw new Error(`BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق (${collectPluginMethods(nativeBio).join(', ')})`);
       }
 
       function syncBiometricUI() {
         const binding = getBiometricBinding();
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
         const validMember = binding?.enabled && members.some((m) => m.name === binding.userName && m.active !== false);
-
         if (validMember) {
           el.biometricLoginBox.classList.remove('hidden');
           el.biometricUserLabel.textContent = binding.userName;
@@ -783,7 +680,6 @@
           el.biometricLoginBox.classList.add('hidden');
           el.biometricStatusText.textContent = '';
         }
-
         if (currentUser) {
           const isCurrentBound = validMember && binding.userName === currentUser.name;
           el.toggleBiometricBtn.textContent = isCurrentBound ? 'البصمة: مفعّلة' : 'تفعيل البصمة';
@@ -792,30 +688,26 @@
         }
       }
 
-      function normalizeUrgency(urgency) {
-        return ['normal', 'important', 'urgent'].includes(urgency) ? urgency : 'normal';
-      }
-
+      function normalizeUrgency(u) { return ['normal', 'important', 'urgent'].includes(u) ? u : 'normal'; }
       function syncUrgencySelectStyle() {
-        const val = normalizeUrgency(el.urgency.value);
         const palette = {
           normal: { border: '#0284c7', bg: '#e0f2fe', color: '#0369a1' },
           important: { border: '#d97706', bg: '#fef3c7', color: '#b45309' },
           urgent: { border: '#dc2626', bg: '#fee2e2', color: '#b91c1c' }
         };
-        const p = palette[val];
+        const p = palette[normalizeUrgency(el.urgency.value)];
         el.urgency.style.borderColor = p.border;
         el.urgency.style.backgroundColor = p.bg;
         el.urgency.style.color = p.color;
         el.urgency.style.fontWeight = '800';
       }
 
-      function normalizeMembers(rawMembers) {
-        const source = Array.isArray(rawMembers) && rawMembers.length ? rawMembers : DEFAULT_MEMBERS;
+      function normalizeMembers(raw) {
+        const source = Array.isArray(raw) && raw.length ? raw : DEFAULT_MEMBERS;
         return source.map((m) => ({
           name: m.name,
           pass: m.pass,
-          isAdmin: Boolean(m.isAdmin),
+          isAdmin: Boolean(m.isAdmin ?? m.is_admin),
           active: m.active === undefined ? true : Boolean(m.active)
         }));
       }
@@ -824,65 +716,44 @@
         if (!selectEl) return;
         const prev = selectEl.value;
         selectEl.innerHTML = '';
-
         if (includeEmpty) {
           const opt = document.createElement('option');
-          opt.value = '';
-          opt.textContent = emptyLabel;
-          selectEl.appendChild(opt);
+          opt.value = ''; opt.textContent = emptyLabel; selectEl.appendChild(opt);
         }
-
         items.forEach((item) => {
           const opt = document.createElement('option');
-          opt.value = item;
-          opt.textContent = item;
-          selectEl.appendChild(opt);
+          opt.value = item; opt.textContent = item; selectEl.appendChild(opt);
         });
-
         const target = selectedValue || prev;
         if (target && items.includes(target)) selectEl.value = target;
       }
 
       function renderChips(container, items, kind) {
-        if (!items.length) {
-          container.innerHTML = '<span class="hint">لا توجد عناصر.</span>';
-          return;
-        }
-        container.innerHTML = items.map((item) => `
-          <span class="chip">
-            <span>${escapeHtml(item)}</span>
-            <button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(item)}">حذف</button>
-          </span>
-        `).join('');
+        container.innerHTML = items.length
+          ? items.map((item) => `<span class="chip"><span>${escapeHtml(item)}</span><button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(item)}">حذف</button></span>`).join('')
+          : '<span class="hint">لا توجد عناصر.</span>';
       }
 
       function renderMembersList() {
         if (!el.membersList) return;
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-
         el.membersList.innerHTML = members.map((m) => `
           <div class="member-row">
             <div class="member-info">
-              <strong>
-                ${escapeHtml(m.name)}
-                ${m.isAdmin ? '<span class="badge-pill badge-admin">مسؤول</span>' : ''}
-                ${!m.active ? '<span class="badge-pill badge-disabled">موقوف</span>' : ''}
-              </strong>
+              <strong>${escapeHtml(m.name)} ${m.isAdmin ? '<span class="badge-pill badge-admin">مسؤول</span>' : ''} ${!m.active ? '<span class="badge-pill badge-disabled">موقوف</span>' : ''}</strong>
               <small>كلمة المرور محفوظة • ${m.active ? 'نشط' : 'موقوف'}</small>
             </div>
             <div class="actions">
-              <button type="button" class="secondary" data-edit-member="${escapeHtml(m.name)}" style="padding: 6px 10px; font-size: 0.84rem;">تعديل</button>
-              ${m.name !== currentUser?.name ? `<button type="button" class="danger" data-remove-kind="member" data-remove-value="${escapeHtml(m.name)}" style="padding: 6px 10px; font-size: 0.84rem;">حذف</button>` : ''}
+              <button type="button" class="secondary" data-edit-member="${escapeHtml(m.name)}" style="padding:6px 10px;font-size:0.84rem;">تعديل</button>
+              ${m.name !== currentUser?.name ? `<button type="button" class="danger" data-remove-kind="member" data-remove-value="${escapeHtml(m.name)}" style="padding:6px 10px;font-size:0.84rem;">حذف</button>` : ''}
             </div>
           </div>
         `).join('');
       }
 
       function openMemberEditor(name) {
-        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-        const target = members.find((m) => m.name === name);
+        const target = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).find((m) => m.name === name);
         if (!target) return;
-
         el.editMemberOriginalName.value = target.name;
         el.editingMemberLabel.textContent = target.name;
         el.editMemberName.value = target.name;
@@ -898,20 +769,12 @@
         el.editMemberPass.value = '';
       }
 
-      function initLists() {
-        const categories = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
-        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-
-        writeJSON(STORAGE_KEYS.categories, categories);
-        writeJSON(STORAGE_KEYS.members, members);
-
+      function applyListsToUI(categories, members) {
         const memberNames = members.map((m) => m.name);
-
         renderSelectOptions(el.loginUserSelect, memberNames, memberNames[0] || '');
         renderSelectOptions(el.category, categories, categories[0] || '');
         renderSelectOptions(el.assignee, memberNames, '', true, 'غير محدد');
         renderSelectOptions(el.filterAssignee, memberNames, '', true, 'كل المسؤولين');
-
         renderChips(el.categoriesChips, categories, 'category');
         renderMembersList();
         syncBiometricUI();
@@ -919,6 +782,63 @@
 
       function getRequests() { return readJSON(STORAGE_KEYS.requests, []); }
       function saveRequests(list) { writeJSON(STORAGE_KEYS.requests, list); }
+
+      async function upsertRequestCloud(req) {
+        if (!cloudEnabled) return;
+        try {
+          await sbRequest('requests?on_conflict=id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify([{
+              id: req.id, title: req.title, category: req.category, urgency: req.urgency,
+              assignee: req.assignee, reminder_type: req.reminderType, reminder_at: req.reminderAt,
+              reminder_time: req.reminderTime, reminder_enabled: req.reminderEnabled, done: req.done,
+              updated_at: new Date().toISOString()
+            }])
+          });
+          setSyncStatus('متصل بالسحابة • محدّث');
+        } catch { setSyncStatus('وضع أوفلاين (سيُعاد المحاولة)'); }
+      }
+
+      async function deleteRequestCloud(id) {
+        if (!cloudEnabled) return;
+        try { await sbRequest(`requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch {}
+      }
+
+      async function syncFromCloud() {
+        const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+        const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        applyListsToUI(localCats, localMembers);
+
+        if (!cloudEnabled) {
+          setSyncStatus('محلي فقط (أضف بيانات Supabase للمزامنة)');
+          return;
+        }
+        try {
+          setSyncStatus('جارٍ المزامنة...');
+          const [catsRows, membersRows, reqRows] = await Promise.all([
+            sbRequest('categories?select=name&order=name.asc'),
+            sbRequest('family_members?select=name,pass,is_admin,active&order=name.asc'),
+            sbRequest('requests?select=*&order=updated_at.desc')
+          ]);
+          const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
+          const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
+          const reqs = reqRows.map((r) => ({
+            id: r.id, title: r.title, category: r.category || '', urgency: normalizeUrgency(r.urgency),
+            assignee: r.assignee || '', reminderType: r.reminder_type || 'none',
+            reminderAt: r.reminder_at || '', reminderTime: r.reminder_time || '',
+            reminderEnabled: Boolean(r.reminder_enabled), done: Boolean(r.done)
+          }));
+          writeJSON(STORAGE_KEYS.categories, cats);
+          writeJSON(STORAGE_KEYS.members, members);
+          saveRequests(reqs);
+          applyListsToUI(cats, members);
+          renderRequests();
+          setSyncStatus('متصل بالسحابة • محدّث');
+        } catch {
+          setSyncStatus('وضع أوفلاين (البيانات المحلية فعّالة)');
+        }
+      }
 
       function describeReminder(req) {
         if (!req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return 'بدون تنبيه';
@@ -933,60 +853,28 @@
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).map((m) => m.name);
         const requests = getRequests();
         const names = [...new Set([...members, ...requests.map((r) => r.assignee).filter(Boolean)])];
-
         el.assigneeStats.innerHTML = names.map((name) => {
           const mine = requests.filter((r) => r.assignee === name);
-          const total = mine.length;
-          const done = mine.filter((r) => r.done).length;
+          const total = mine.length, done = mine.filter((r) => r.done).length;
           const rate = total ? Math.round((done / total) * 100) : 0;
-          return `
-            <div class="stat-box" data-stat-assignee="${escapeHtml(name)}">
-              <div class="stat-name">${escapeHtml(name)}</div>
-              <div class="stat-nums">الإجمالي: ${total} | مكتمل: ${done}<br>متبقٍ: ${total - done} | الإنجاز: ${rate}%</div>
-              <div class="progress-bar"><div class="progress-fill" style="width:${rate}%;"></div></div>
-            </div>
-          `;
+          return `<div class="stat-box" data-stat-assignee="${escapeHtml(name)}"><div class="stat-name">${escapeHtml(name)}</div><div class="stat-nums">الإجمالي: ${total} | مكتمل: ${done}<br>متبقٍ: ${total - done} | الإنجاز: ${rate}%</div><div class="progress-bar"><div class="progress-fill" style="width:${rate}%;"></div></div></div>`;
         }).join('');
       }
 
       function renderRequests() {
         const statusFilter = el.filterStatus.value;
         const assigneeFilter = currentUser?.isAdmin ? el.filterAssignee.value : currentUser?.name;
-
         const list = getRequests().filter((req) => {
           if (statusFilter === 'open' && req.done) return false;
           if (statusFilter === 'done' && !req.done) return false;
           if (assigneeFilter && req.assignee !== assigneeFilter) return false;
           return true;
         });
-
-        if (!list.length) {
-          el.requestsList.innerHTML = '<p class="hint">لا توجد طلبات.</p>';
-          renderAssigneeStats();
-          return;
-        }
-
+        if (!list.length) { el.requestsList.innerHTML = '<p class="hint">لا توجد طلبات.</p>'; renderAssigneeStats(); return; }
         el.requestsList.innerHTML = list.map((req) => {
           const prio = normalizeUrgency(req.urgency);
-          return `
-            <div class="task-card prio-${prio} ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}">
-              <div class="task-title">${escapeHtml(req.title)}</div>
-              <div class="meta-tags">
-                <span class="prio-badge prio-${prio}">${escapeHtml(URGENCY_LABELS[prio])}</span>
-                <span>${escapeHtml(req.category || '-')}</span>
-                <span>${escapeHtml(req.assignee || 'غير محدد')}</span>
-                <span>${escapeHtml(describeReminder(req))}</span>
-              </div>
-              <div class="actions">
-                <button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">
-                  ${req.done ? 'إعادة فتح' : 'تم التنفيذ'}
-                </button>
-                ${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}
-              </div>
-            </div>
-          `;
+          return `<div class="task-card prio-${prio} ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}"><div class="task-title">${escapeHtml(req.title)}</div><div class="meta-tags"><span class="prio-badge prio-${prio}">${escapeHtml(URGENCY_LABELS[prio])}</span><span>${escapeHtml(req.category || '-')}</span><span>${escapeHtml(req.assignee || 'غير محدد')}</span><span>${escapeHtml(describeReminder(req))}</span></div><div class="actions"><button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">${req.done ? 'إعادة فتح' : 'تم التنفيذ'}</button>${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}</div></div>`;
         }).join('');
-
         renderAssigneeStats();
       }
 
@@ -994,17 +882,12 @@
         const type = el.reminderType.value;
         el.reminderDateTimeWrap.classList.add('hidden');
         el.reminderTimeOnlyWrap.classList.add('hidden');
-
         if (type === 'once' || type === 'weekly') {
           el.reminderInputLabel.textContent = type === 'once' ? 'التاريخ والوقت' : 'بداية التكرار الأسبوعي';
-          el.reminderDateTimeWrap.classList.remove('hidden');
-          el.reminderEnabled.checked = true;
+          el.reminderDateTimeWrap.classList.remove('hidden'); el.reminderEnabled.checked = true;
         } else if (type === 'daily') {
-          el.reminderTimeOnlyWrap.classList.remove('hidden');
-          el.reminderEnabled.checked = true;
-        } else {
-          el.reminderEnabled.checked = type === 'hourly';
-        }
+          el.reminderTimeOnlyWrap.classList.remove('hidden'); el.reminderEnabled.checked = true;
+        } else { el.reminderEnabled.checked = type === 'hourly'; }
       }
 
       function dismissSplash() {
@@ -1016,351 +899,182 @@
 
       function syncAuthUI() {
         const raw = sessionStorage.getItem(STORAGE_KEYS.session) || localStorage.getItem(STORAGE_KEYS.session);
-        if (!raw) {
-          currentUser = null;
-          el.appShell.classList.add('hidden');
-          el.loginScreen.classList.remove('hidden');
-          syncBiometricUI();
-          return;
-        }
-
-        try {
-          currentUser = JSON.parse(raw);
-        } catch {
-          logout();
-          return;
-        }
-
-        el.loginScreen.classList.add('hidden');
-        el.appShell.classList.remove('hidden');
+        if (!raw) { currentUser = null; el.appShell.classList.add('hidden'); el.loginScreen.classList.remove('hidden'); syncBiometricUI(); return; }
+        try { currentUser = JSON.parse(raw); } catch { logout(); return; }
+        el.loginScreen.classList.add('hidden'); el.appShell.classList.remove('hidden');
         el.userRoleBadge.textContent = `${currentUser.name} — ${currentUser.isAdmin ? 'مسؤول نظام' : 'فرد أسرة'}`;
-
-        if (currentUser.isAdmin) {
-          el.statsCard.classList.remove('hidden');
-          el.manageTabBtn.classList.remove('hidden');
-          el.filterAssignee.disabled = false;
-        } else {
-          el.statsCard.classList.add('hidden');
-          el.manageTabBtn.classList.add('hidden');
-          el.filterAssignee.value = currentUser.name;
-          el.filterAssignee.disabled = true;
-        }
-
-        const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab || 'requestsTab';
-        switchTab(activeTab);
-
-        syncBiometricUI();
-        renderMembersList();
-        renderRequests();
+        if (currentUser.isAdmin) { el.statsCard.classList.remove('hidden'); el.manageTabBtn.classList.remove('hidden'); el.filterAssignee.disabled = false; }
+        else { el.statsCard.classList.add('hidden'); el.manageTabBtn.classList.add('hidden'); el.filterAssignee.value = currentUser.name; el.filterAssignee.disabled = true; }
+        switchTab(document.querySelector('.tab-btn.active')?.dataset.tab || 'requestsTab');
+        syncBiometricUI(); renderMembersList(); renderRequests();
       }
 
-      function logout() {
-        sessionStorage.removeItem(STORAGE_KEYS.session);
-        localStorage.removeItem(STORAGE_KEYS.session);
-        switchTab('requestsTab');
-        syncAuthUI();
-      }
+      function logout() { sessionStorage.removeItem(STORAGE_KEYS.session); localStorage.removeItem(STORAGE_KEYS.session); switchTab('requestsTab'); syncAuthUI(); }
 
       el.splashScreen.addEventListener('click', dismissSplash);
       setTimeout(dismissSplash, 1400);
+      el.refreshSyncBtn?.addEventListener('click', syncFromCloud);
 
       el.loginForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const username = el.loginUserSelect.value;
-        const password = el.loginPassword.value;
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-        const found = members.find((m) => m.name === username);
-
-        if (!found || found.pass !== password) {
-          alert('كلمة المرور غير صحيحة.');
-          return;
-        }
-        if (found.active === false) {
-          alert('هذا الحساب موقوف حاليًا، راجع مسؤول النظام.');
-          return;
-        }
-
-        if (el.enableBiometricOnLogin.checked) {
-          setBiometricBinding(found.name);
-        }
-
+        const found = members.find((m) => m.name === el.loginUserSelect.value);
+        if (!found || found.pass !== el.loginPassword.value) return alert('كلمة المرور غير صحيحة.');
+        if (found.active === false) return alert('هذا الحساب موقوف حاليًا.');
+        if (el.enableBiometricOnLogin.checked) setBiometricBinding(found.name);
         const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
         sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
-        if (el.rememberSession.checked) {
-          localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
-        } else {
-          localStorage.removeItem(STORAGE_KEYS.session);
-        }
-
-        el.loginPassword.value = '';
-        el.enableBiometricOnLogin.checked = false;
-        switchTab('requestsTab');
-        syncAuthUI();
+        if (el.rememberSession.checked) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+        else localStorage.removeItem(STORAGE_KEYS.session);
+        el.loginPassword.value = ''; el.enableBiometricOnLogin.checked = false;
+        switchTab('requestsTab'); syncAuthUI();
       });
 
       el.biometricLoginBtn.addEventListener('click', async () => {
         const binding = getBiometricBinding();
         if (!binding?.enabled) return;
-
-        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-        const found = members.find((m) => m.name === binding.userName);
-        if (!found || found.active === false) {
-          alert('الحساب المرتبط بالبصمة غير متاح أو موقوف.');
-          clearBiometricBinding();
-          return;
-        }
-
+        const found = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).find((m) => m.name === binding.userName);
+        if (!found || found.active === false) { clearBiometricBinding(); return alert('الحساب المرتبط بالبصمة غير متاح.'); }
         try {
-          const ok = await verifyDeviceBiometric();
-          if (!ok) return;
+          await verifyDeviceBiometric();
           const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
           sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
-          if (el.rememberSession.checked) {
-            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
-          }
-          switchTab('requestsTab');
-          syncAuthUI();
-        } catch (err) {
-          const detail = formatErrorDetail(err);
-          const detailLine = detail ? `\n(${detail})` : '';
-          if (detail.includes('BIOMETRIC_UNAVAILABLE')) {
-            alert(`البصمة الحقيقية غير مفعّلة في هذا البناء بعد؛ ادخل بكلمة المرور.${detailLine}`);
-          } else {
-            alert(`لا يمكن الدخول بالبصمة؛ ادخل بكلمة المرور.${detailLine}`);
-          }
-        }
+          if (el.rememberSession.checked) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+          switchTab('requestsTab'); syncAuthUI();
+        } catch (err) { alert(`تعذر الدخول بالبصمة: ${formatErrorDetail(err)}`); }
       });
 
       el.toggleBiometricBtn.addEventListener('click', async () => {
         if (!currentUser) return;
         const binding = getBiometricBinding();
-        const isCurrentBound = binding?.enabled && binding.userName === currentUser.name;
-
-        if (isCurrentBound) {
-          clearBiometricBinding();
-          alert('تم إيقاف الدخول بالبصمة لهذا الحساب.');
-          return;
-        }
-
-        try {
-          const ok = await verifyDeviceBiometric();
-          if (!ok) return;
-          setBiometricBinding(currentUser.name);
-          alert(`تم تفعيل الدخول السريع بالبصمة لحساب ${currentUser.name}.`);
-        } catch (err) {
-          const detail = formatErrorDetail(err);
-          const detailLine = detail ? `\n(${detail})` : '';
-          if (detail.includes('BIOMETRIC_UNAVAILABLE')) {
-            alert(`البصمة الحقيقية غير مفعّلة في هذا البناء بعد؛ أضف إضافة البصمة في build-apk.yml وأعد البناء.${detailLine}`);
-          } else {
-            alert(`تعذر تفعيل البصمة على هذا الجهاز.${detailLine}`);
-          }
-        }
+        if (binding?.enabled && binding.userName === currentUser.name) { clearBiometricBinding(); return alert('تم إيقاف البصمة.'); }
+        try { await verifyDeviceBiometric(); setBiometricBinding(currentUser.name); alert('تم تفعيل البصمة.'); }
+        catch (err) { alert(`تعذر تفعيل البصمة: ${formatErrorDetail(err)}`); }
       });
 
       el.logoutBtn.addEventListener('click', logout);
-
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          switchTab(btn.dataset.tab);
-        });
-      });
-
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
       el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
       el.backToRequestsBtn?.addEventListener('click', () => switchTab('requestsTab'));
       el.cancelAddRequestBtn?.addEventListener('click', () => switchTab('requestsTab'));
 
-      el.addCategoryBtn.addEventListener('click', () => {
+      el.addCategoryBtn.addEventListener('click', async () => {
         const val = el.newCategoryInput.value.trim();
         if (!val) return;
         const list = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
         if (!list.includes(val)) list.push(val);
         writeJSON(STORAGE_KEYS.categories, list);
         el.newCategoryInput.value = '';
-        initLists();
+        applyListsToUI(list, normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)));
+        if (cloudEnabled) { try { await sbRequest('categories?on_conflict=name', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ name: val }]) }); } catch {} }
       });
 
-      el.addMemberBtn.addEventListener('click', () => {
+      el.addMemberBtn.addEventListener('click', async () => {
         if (!currentUser?.isAdmin) return;
-        const name = el.newMemberName.value.trim();
-        const pass = el.newMemberPass.value;
-        const isAdmin = Boolean(el.isMemberAdmin.checked);
-        const active = Boolean(el.isMemberActive.checked);
+        const name = el.newMemberName.value.trim(), pass = el.newMemberPass.value;
         if (!name || !pass) return;
-
+        const member = { name, pass, isAdmin: Boolean(el.isMemberAdmin.checked), active: Boolean(el.isMemberActive.checked) };
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
         const idx = members.findIndex((m) => m.name === name);
-        if (idx >= 0) members[idx] = { name, pass, isAdmin, active };
-        else members.push({ name, pass, isAdmin, active });
-
+        if (idx >= 0) members[idx] = member; else members.push(member);
         writeJSON(STORAGE_KEYS.members, members);
-        el.newMemberName.value = '';
-        el.newMemberPass.value = '';
-        el.isMemberAdmin.checked = false;
-        el.isMemberActive.checked = true;
-        initLists();
+        el.newMemberName.value = ''; el.newMemberPass.value = ''; el.isMemberAdmin.checked = false; el.isMemberActive.checked = true;
+        applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), members);
         renderAssigneeStats();
+        if (cloudEnabled) { try { await sbRequest('family_members?on_conflict=name', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ name: member.name, pass: member.pass, is_admin: member.isAdmin, active: member.active }]) }); } catch {} }
       });
 
-      el.saveMemberEditBtn.addEventListener('click', () => {
+      el.saveMemberEditBtn.addEventListener('click', async () => {
         if (!currentUser?.isAdmin) return;
-        const oldName = el.editMemberOriginalName.value;
-        const newName = el.editMemberName.value.trim();
-        const newPass = el.editMemberPass.value;
-        const newAdmin = Boolean(el.editMemberAdmin.checked);
-        const newActive = Boolean(el.editMemberActive.checked);
-
-        if (!newName) {
-          alert('يرجى إدخال اسم الفرد.');
-          return;
-        }
-
+        const oldName = el.editMemberOriginalName.value, newName = el.editMemberName.value.trim();
+        if (!newName) return alert('يرجى إدخال اسم الفرد.');
         const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
         const idx = members.findIndex((m) => m.name === oldName);
         if (idx < 0) return;
-
-        const duplicate = members.some((m, i) => i !== idx && m.name === newName);
-        if (duplicate) {
-          alert('يوجد فرد آخر بهذا الاسم بالفعل.');
-          return;
-        }
-
-        const activeAdminsCount = members.filter((m) => m.isAdmin && m.active).length;
-        const wasActiveAdmin = members[idx].isAdmin && members[idx].active;
-        if (wasActiveAdmin && (!newAdmin || !newActive) && activeAdminsCount <= 1) {
-          alert('يجب الإبقاء على مسؤول نشط واحد على الأقل.');
-          return;
-        }
-
-        members[idx] = {
+        const updated = {
           name: newName,
-          pass: newPass ? newPass : members[idx].pass,
-          isAdmin: newAdmin,
-          active: newActive
+          pass: el.editMemberPass.value || members[idx].pass,
+          isAdmin: Boolean(el.editMemberAdmin.checked),
+          active: Boolean(el.editMemberActive.checked)
         };
+        members[idx] = updated;
         writeJSON(STORAGE_KEYS.members, members);
-
-        const binding = getBiometricBinding();
-        if (binding?.enabled && binding.userName === oldName) {
-          if (!newActive) clearBiometricBinding();
-          else setBiometricBinding(newName);
-        }
-
-        if (oldName !== newName) {
-          const updatedRequests = getRequests().map((r) =>
-            r.assignee === oldName ? { ...r, assignee: newName } : r
-          );
-          saveRequests(updatedRequests);
-        }
-
-        if (currentUser.name === oldName) {
-          const updatedSession = { name: newName, isAdmin: newAdmin };
-          sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(updatedSession));
-          if (localStorage.getItem(STORAGE_KEYS.session)) {
-            localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(updatedSession));
-          }
-          currentUser = updatedSession;
-          syncAuthUI();
-        }
-
         closeMemberEditor();
-        initLists();
+        applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), members);
         renderRequests();
+        if (cloudEnabled) {
+          try {
+            await sbRequest('family_members?on_conflict=name', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+              body: JSON.stringify([{ name: updated.name, pass: updated.pass, is_admin: updated.isAdmin, active: updated.active }])
+            });
+          } catch {}
+        }
       });
 
       el.cancelMemberEditBtn.addEventListener('click', closeMemberEditor);
 
-      document.addEventListener('click', (e) => {
+      document.addEventListener('click', async (e) => {
         const editBtn = e.target.closest('button[data-edit-member]');
-        if (editBtn && currentUser?.isAdmin) {
-          openMemberEditor(editBtn.dataset.editMember);
-          return;
-        }
-
+        if (editBtn && currentUser?.isAdmin) return openMemberEditor(editBtn.dataset.editMember);
         const statBox = e.target.closest('[data-stat-assignee]');
-        if (statBox && currentUser?.isAdmin) {
-          el.filterAssignee.value = statBox.dataset.statAssignee;
-          renderRequests();
-          return;
-        }
-
+        if (statBox && currentUser?.isAdmin) { el.filterAssignee.value = statBox.dataset.statAssignee; return renderRequests(); }
         const removeBtn = e.target.closest('button[data-remove-kind]');
         if (removeBtn && currentUser?.isAdmin) {
           const { removeKind, removeValue } = removeBtn.dataset;
           if (removeKind === 'category') {
-            writeJSON(STORAGE_KEYS.categories, readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).filter((x) => x !== removeValue));
+            const cats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).filter((x) => x !== removeValue);
+            writeJSON(STORAGE_KEYS.categories, cats);
+            if (cloudEnabled) { try { await sbRequest(`categories?name=eq.${encodeURIComponent(removeValue)}`, { method: 'DELETE' }); } catch {} }
           } else if (removeKind === 'member' && removeValue !== currentUser.name) {
-            const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
-            const target = members.find((m) => m.name === removeValue);
-            const activeAdminsCount = members.filter((m) => m.isAdmin && m.active).length;
-            if (target?.isAdmin && target.active && activeAdminsCount <= 1) {
-              alert('لا يمكن حذف آخر مسؤول نشط.');
-              return;
-            }
-            writeJSON(STORAGE_KEYS.members, members.filter((m) => m.name !== removeValue));
-            const binding = getBiometricBinding();
-            if (binding?.userName === removeValue) clearBiometricBinding();
-            if (el.editMemberOriginalName.value === removeValue) closeMemberEditor();
+            const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).filter((m) => m.name !== removeValue);
+            writeJSON(STORAGE_KEYS.members, members);
+            if (cloudEnabled) { try { await sbRequest(`family_members?name=eq.${encodeURIComponent(removeValue)}`, { method: 'DELETE' }); } catch {} }
           }
-          initLists();
-          renderAssigneeStats();
+          applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)));
           return;
         }
-
         const actionBtn = e.target.closest('button[data-action]');
         if (!actionBtn) return;
         const { action, id } = actionBtn.dataset;
         const list = getRequests();
         if (action === 'toggle') {
           const item = list.find((r) => r.id === id);
-          if (item) item.done = !item.done;
-          saveRequests(list);
-          renderRequests();
+          if (item) { item.done = !item.done; saveRequests(list); renderRequests(); await upsertRequestCloud(item); }
         } else if (action === 'delete' && currentUser?.isAdmin) {
-          saveRequests(list.filter((r) => r.id !== id));
-          renderRequests();
+          saveRequests(list.filter((r) => r.id !== id)); renderRequests(); await deleteRequestCloud(id);
         }
       });
 
       el.urgency.addEventListener('change', syncUrgencySelectStyle);
       el.reminderType.addEventListener('change', syncReminderFields);
 
-      el.requestForm.addEventListener('submit', (e) => {
+      el.requestForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const title = el.title.value.trim();
         if (!title) return;
-
         const reminderType = el.reminderType.value;
+        const req = {
+          id: String(Date.now()), title, category: el.category.value || '',
+          urgency: normalizeUrgency(el.urgency.value), assignee: el.assignee.value || '',
+          reminderType, reminderAt: el.reminder.value || '', reminderTime: el.reminderTime.value || '',
+          reminderEnabled: Boolean(el.reminderEnabled.checked) && reminderType !== 'none', done: false
+        };
         const list = getRequests();
-        list.unshift({
-          id: String(Date.now()),
-          title,
-          category: el.category.value || '',
-          urgency: normalizeUrgency(el.urgency.value),
-          assignee: el.assignee.value || '',
-          reminderType,
-          reminderAt: el.reminder.value || '',
-          reminderTime: el.reminderTime.value || '',
-          reminderEnabled: Boolean(el.reminderEnabled.checked) && reminderType !== 'none',
-          done: false
-        });
+        list.unshift(req);
         saveRequests(list);
-
-        el.title.value = '';
-        el.urgency.value = 'normal';
-        syncUrgencySelectStyle();
-        el.reminder.value = '';
-        el.reminderTime.value = '';
-        el.reminderType.value = 'none';
-        syncReminderFields();
+        el.title.value = ''; el.urgency.value = 'normal'; syncUrgencySelectStyle();
+        el.reminder.value = ''; el.reminderTime.value = ''; el.reminderType.value = 'none'; syncReminderFields();
         renderRequests();
         switchTab('requestsTab');
+        await upsertRequestCloud(req);
       });
 
       el.filterStatus.addEventListener('change', renderRequests);
       el.filterAssignee.addEventListener('change', renderRequests);
 
-      initLists();
+      syncFromCloud();
       syncUrgencySelectStyle();
       syncReminderFields();
       syncAuthUI();
