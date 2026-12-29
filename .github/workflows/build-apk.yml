@@ -43,6 +43,22 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @aparajita/capacitor-biometric-auth@6
           npx cap init "Family Requests" "com.balshuja.familyrequests" --web-dir=www
+          rm -f capacitor.config.ts
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.balshuja.familyrequests",
+            "appName": "Family Requests",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            },
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": true
+              }
+            }
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
