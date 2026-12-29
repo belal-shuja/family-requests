@@ -589,18 +589,26 @@
 
       async function sbRequest(path, options = {}) {
         const base = SUPABASE_CONFIG.url.replace(/\/+$/, '');
-        const res = await fetch(`${base}/rest/v1/${path}`, {
-          ...options,
-          headers: {
-            apikey: SUPABASE_CONFIG.anonKey,
-            Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation',
-            ...(options.headers || {})
-          }
-        });
-        if (!res.ok) throw new Error(`Supabase ${res.status}`);
-        return res.status === 204 ? null : res.json();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+
+        try {
+          const res = await fetch(`${base}/rest/v1/${path}`, {
+            ...options,
+            signal: controller.signal,
+            headers: {
+              apikey: SUPABASE_CONFIG.anonKey,
+              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+              'Content-Type': 'application/json',
+              Prefer: 'return=representation',
+              ...(options.headers || {})
+            }  
+          });
+          if (!res.ok) throw new Error(`Supabase ${res.status}`);
+          return res.status === 204 ? null : res.json();
+        } finally {
+          clearTimeout(timer);
+        }  
       }
 
       function readJSON(key, fallback) {
@@ -804,10 +812,12 @@
       }
       async function fetchTableSafe(label, path) {
         try {
-        return { ok: true, data: await sbRequest(path) };
+          return { ok: true, data: await sbRequest(path) };
         } catch (e) {
-        return { ok: false, error: `${label}: ${e?.message || e}` };
-      }
+          const causeMsg = e?.cause?.message || e?.cause || '';
+          const detail = [e?.name, e?.message, causeMsg].filter(Boolean).join(' / ');
+          return { ok: false, error: `${label}: ${detail}` };
+        }
       }
       
       async function syncFromCloud() {
