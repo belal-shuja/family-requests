@@ -589,20 +589,34 @@
 
       async function sbRequest(path, options = {}) {
         const base = SUPABASE_CONFIG.url.replace(/\/+$/, '');
-        const res = await fetch(`${base}/rest/v1/${path}`, {
-          ...options,
-          headers: {
-            apikey: SUPABASE_CONFIG.anonKey,
-            Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation',
-            ...(options.headers || {})
-          }
+        const url = `${base}/rest/v1/${path}`;
+        const method = (options.method || 'GET').toUpperCase();
+        const headers = {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+          ...(options.headers || {})
+        };
+
+        const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+        if (capHttp && typeof capHttp.request === 'function') {
+          const res = await capHttp.request({
+          url,
+          method,
+          headers,
+          data: options.body ? JSON.parse(options.body) : undefined
         });
-        if (!res.ok) throw new Error(`Supabase ${res.status}`);
-        return res.status === 204 ? null : res.json();
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`Supabase ${res.status}`);
+        }
+        return res.status === 204 ? null : res.data;
       }
 
+      const res = await fetch(url, { ...options, method, headers });
+      if (!res.ok) throw new Error(`Supabase ${res.status}`);
+      return res.status === 204 ? null : res.json();
+    }
       function readJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
