@@ -3,20 +3,10 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
     paths-ignore:
-      - '.github/**'
-
-jobs:
-  build-apk:
-    runs-on: ubuntu-latestشname: Build Android APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths-ignore:
-      - '.github/**'
+      - ".github/**"
 
 jobs:
   build-apk:
@@ -31,13 +21,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: "temurin"
+          java-version: "17"
 
       - name: Stage web assets into www/
         run: |
@@ -108,120 +98,6 @@ jobs:
           manifest.write_text(text, encoding="utf-8")
           print("Updated AndroidManifest.xml and network_security_config.xml")
           EOF
-
-      - name: Apply app launcher icon from assets/orders-box.png
-        run: |
-          python3 -m pip install --quiet Pillow
-          python3 - <<'EOF'
-          from pathlib import Path
-          from PIL import Image
-
-          src = Path("assets/orders-box.png")
-          res_root = Path("android/app/src/main/res")
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          if not src.exists() or not res_root.exists():
-              raise SystemExit("Missing assets/orders-box.png or android res folder")
-
-          base = Image.open(src).convert("RGBA")
-          bg = Image.new("RGBA", base.size, (13, 83, 81, 255))
-          composed = Image.alpha_composite(bg, base)
-
-          for folder, px in sizes.items():
-              target_dir = res_root / folder
-              target_dir.mkdir(parents=True, exist_ok=True)
-              resized = composed.resize((px, px), Image.Resampling.LANCZOS).convert("RGB")
-              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-                  resized.save(target_dir / name)
-
-          anydpi = res_root / "mipmap-anydpi-v26"
-          if anydpi.exists():
-              for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-                  p = anydpi / xml_name
-                  if p.exists():
-                      p.unlink()
-          print("Updated all mipmap icons cleanly.")
-          EOF
-
-      - name: Bump versionCode in build.gradle
-        run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          p = Path("android/app/build.gradle")
-          text = p.read_text(encoding="utf-8")
-          text = text.replace("versionCode 1", f"versionCode {__import__('os').environ.get('GITHUB_RUN_NUMBER', '1')}", 1)
-          p.write_text(text, encoding="utf-8")
-          EOF
-        env:
-          GITHUB_RUN_NUMBER: ${{ github.run_number }}
-
-      - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: family-requests-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Stage web assets into www/
-        run: |
-          rm -rf www
-          mkdir -p www
-          cp -r index.html manifest.json sw.js icons www/ 2>/dev/null || true
-          for d in css js assets data; do
-            [ -d "$d" ] && cp -r "$d" www/ || true
-          done
-          ls -la www
-
-      - name: Initialize Capacitor Android project
-        run: |
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @aparajita/capacitor-biometric-auth@6
-          npx cap init "Family Requests" "com.balshuja.familyrequests" --web-dir=www
-          rm -f capacitor.config.ts
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.balshuja.familyrequests",
-            "appName": "Family Requests",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https"
-            },
-            "plugins": {
-              "CapacitorHttp": {
-                "enabled": true
-              }
-            }
-          }
-          EOF
-          npx cap add android
-          npx cap sync android
 
       - name: Apply app launcher icon from assets/orders-box.png
         run: |
