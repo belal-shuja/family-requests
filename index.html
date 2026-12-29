@@ -806,7 +806,13 @@
         if (!cloudEnabled) return;
         try { await sbRequest(`requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch {}
       }
-
+      async function fetchTableSafe(label, path) {
+        try {
+        return { ok: true, data: await sbRequest(path) };
+        } catch (e) {
+        return { ok: false, error: `${label}: ${e?.message || e}` };
+      }
+      
       async function syncFromCloud() {
         const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
         const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
@@ -818,11 +824,22 @@
         }
         try {
           setSyncStatus('جارٍ المزامنة...');
-          const [catsRows, membersRows, reqRows] = await Promise.all([
-            sbRequest('categories?select=name&order=name.asc'),
-            sbRequest('family_members?select=name,pass,is_admin,active&order=name.asc'),
-            sbRequest('requests?select=*&order=updated_at.desc')
-          ]);
+         const [catsRes, membersRes, reqRes] = await Promise.all([
+          fetchTableSafe('categories', 'categories?select=name&order=name.asc'),
+          fetchTableSafe('family_members', 'family_members?select=name,pass,is_admin,active&order=name.asc'),
+          fetchTableSafe('requests', 'requests?select=*&order=updated_at.desc')
+        ]);
+
+        const failed = [catsRes, membersRes, reqRes].filter((r) => !r.ok);
+        if (failed.length) {
+          setSyncStatus(`أوفلاين (${failed.map((f) => f.error).join(' | ')}) • البيانات المحلية فعّالة`);
+        return;
+        }
+
+        const catsRows = catsRes.data || [];
+        const membersRows = membersRes.data || [];
+        const reqRows = reqRes.data || [];
+        
           const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
           const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
           const reqs = reqRows.map((r) => ({
