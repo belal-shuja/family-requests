@@ -42,11 +42,7 @@
       inset: 0;
       z-index: 50;
       cursor: pointer;
-      background-color: #0d5351;
-      background-image: url('./assets/grocery-pattern.jpg');
-      background-size: 320px 320px;
-      background-repeat: repeat;
-      background-position: center;
+      background: linear-gradient(165deg, #0d5351 0%, #0a3d3c 100%);
       transition: opacity 0.35s ease;
     }
     #splashScreen.fade-out { opacity: 0; pointer-events: none; }
@@ -58,13 +54,13 @@
       justify-content: center;
       padding: 16px;
       position: relative;
-      background-color: #0d5351;
-      background-image: url('./assets/grocery-pattern.jpg');
-      background-size: 320px 320px;
-      background-repeat: repeat;
-      background-position: center;
+      background: linear-gradient(
+        165deg,
+        #0d5351 0%,
+        #0f766e 55%,
+        #0f172a 100%
+      );
     }
-
     #loginScreen::before {
       content: '';
       position: absolute;
