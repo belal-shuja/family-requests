@@ -594,29 +594,47 @@
         const headers = {
           apikey: SUPABASE_CONFIG.anonKey,
           Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation',
-          ...(options.headers || {})
-        };
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+    ...(options.headers || {})
+  };
 
-        const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
-        if (capHttp && typeof capHttp.request === 'function') {
-          const res = await capHttp.request({
-          url,
-          method,
-          headers,
-          data: options.body ? JSON.parse(options.body) : undefined
-        });
-        if (res.status < 200 || res.status >= 300) {
-          throw new Error(`Supabase ${res.status}`);
+  if (typeof XMLHttpRequest !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, url, true);
+      xhr.timeout = 15000;
+
+      Object.entries(headers).forEach(([k, v]) => {
+        xhr.setRequestHeader(k, v);
+      });
+
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error(`Supabase ${xhr.status}`));
+          return;
         }
-        return res.status === 204 ? null : res.data;
-      }
+        if (xhr.status === 204 || !xhr.responseText) {
+          resolve(null);
+          return;
+        }
+        try {
+          resolve(JSON.parse(xhr.responseText));
+        } catch {
+          resolve(xhr.responseText);
+        }
+      };
 
-      const res = await fetch(url, { ...options, method, headers });
-      if (!res.ok) throw new Error(`Supabase ${res.status}`);
-      return res.status === 204 ? null : res.json();
-    }
+      xhr.onerror = () => reject(new Error(`XHR network error (${xhr.status || 0})`));
+      xhr.ontimeout = () => reject(new Error('XHR timeout'));
+      xhr.send(options.body || null);
+    });
+  }
+
+  const res = await fetch(url, { ...options, method, headers });
+  if (!res.ok) throw new Error(`Supabase ${res.status}`);
+  return res.status === 204 ? null : res.json();
+}
       function readJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
