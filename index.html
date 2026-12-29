@@ -808,6 +808,7 @@
         } catch (e) {
         return { ok: false, error: `${label}: ${e?.message || e}` };
       }
+      }
       
       async function syncFromCloud() {
         const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
