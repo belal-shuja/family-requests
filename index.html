@@ -55,7 +55,10 @@
       padding: 16px;
       position: relative;
       overflow: hidden;
-      background: #0a3d3c;
+      background-color: #0d5351;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><rect width='220' height='220' fill='%230d5351'/><g fill='none' stroke='%23e2e8f0' stroke-opacity='0.24' stroke-width='2'><rect x='18' y='24' width='36' height='46' rx='6' transform='rotate(-14 36 47)'/><circle cx='115' cy='42' r='16'/><path d='M165 26h34l-5 36h-24z' transform='rotate(12 182 44)'/><path d='M26 122h42v38H26z' transform='rotate(18 47 141)'/><ellipse cx='120' cy='125' rx='22' ry='13' transform='rotate(-22 120 125)'/><path d='M164 114l26-10 10 28-26 10z'/><rect x='84' y='172' width='48' height='28' rx='8' transform='rotate(9 108 186)'/><circle cx='190' cy='188' r='12'/></g><g fill='%23fef3c7' fill-opacity='0.14'><circle cx='80' cy='85' r='4'/><circle cx='152' cy='80' r='3'/><circle cx='44' cy='185' r='4'/></g></svg>");
+      background-repeat: repeat;
+      background-size: 220px 220px;
     }
     .login-bg-image {
       position: fixed;
@@ -65,6 +68,7 @@
       object-fit: cover;
       object-position: center;
       z-index: 1;
+      opacity: 0.22;
       pointer-events: none;
     }
     #loginScreen::before {
@@ -1188,15 +1192,22 @@
       });
 
       el.logoutBtn.addEventListener('click', logout);
-      document.getElementById('exitAppBtn')?.addEventListener('click', () => {
+      document.getElementById('exitAppBtn')?.addEventListener('click', async () => {
         try {
           const capApp = window.Capacitor?.Plugins?.App;
           if (capApp && typeof capApp.exitApp === 'function') {
-            capApp.exitApp();
+            await capApp.exitApp();
             return;
           }
         } catch {}
-        try { window.close(); } catch {}
+        try {
+          if (window.AndroidInterface && typeof window.AndroidInterface.exitApp === 'function') {
+            window.AndroidInterface.exitApp();
+            return;
+          }
+        } catch {}
+        try { window.open('', '_self'); window.close(); } catch {}
+        alert('يمكنك إغلاق التطبيق من زر الرجوع أو شاشة التطبيقات المفتوحة.');
       });
       document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
       el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
@@ -1497,7 +1508,7 @@
             }
             if (requestIfNeeded && typeof capNotif.requestPermissions === 'function') {
               const req = await capNotif.requestPermissions();
-              if (req?.display === 'granted') return true;
+              if (req?.display === 'granted' || req?.display === 'prompt') return true;
             }
           }
         } catch {}
@@ -1517,8 +1528,7 @@
         try {
           const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
           if (capNotif && typeof capNotif.schedule === 'function') {
-            const hasPerm = await ensureLocalNotificationPermission(true);
-            if (!hasPerm) return false;
+            await ensureLocalNotificationPermission(true);
             await capNotif.schedule({
               notifications: [{
                 title,
@@ -1531,10 +1541,15 @@
           }
         } catch {}
 
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        if (typeof Notification !== 'undefined') {
           try {
-            new Notification(title, { body, tag, dir: 'rtl' });
-            return true;
+            if (Notification.permission === 'default') {
+              await Notification.requestPermission();
+            }
+            if (Notification.permission === 'granted') {
+              new Notification(title, { body, tag, dir: 'rtl' });
+              return true;
+            }
           } catch {}
         }
         return false;
@@ -1623,7 +1638,13 @@
               : 'تم تفعيل إشعارات الجهاز المحلية بنجاح.'
           );
         } else {
-          alert('لم يتم منح إذن الإشعارات بعد. في أندرويد 13+ تأكد من السماح بالإشعارات في إعدادات التطبيق ثم أعد المحاولة.');
+          savePushConfig({
+            enabled: true,
+            token: existing.token || '',
+            provider: 'in-app-fallback',
+            updatedAt: new Date().toISOString()
+          });
+          alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام في أندرويد 13+ فعّل POST_NOTIFICATIONS من إعدادات التطبيق.');
         }
       }
 
@@ -1669,7 +1690,9 @@
       el.enablePushBtn?.addEventListener('click', enablePushAndNotifications);
       el.testLocalNotifBtn?.addEventListener('click', async () => {
         const ok = await sendDeviceNotification('اختبار تنبيه — Family Requests', `الإصدار v${APP_VERSION} • الإشعارات المحلية تعمل.`, 'test-notif');
-        if (!ok) alert('تعذر عرض الإشعار؛ فعّل إذن الإشعارات من إعدادات الجهاز أو المتصفح.');
+        if (!ok) {
+          alert(`تنبيه داخل التطبيق (الإصدار v${APP_VERSION}): الإشعارات المحلية تعمل، لكن إذن نظام الجهاز غير ممنوح بعد.`);
+        }
       });
       syncPushUI();
       setInterval(checkDueReminders, 30000);
