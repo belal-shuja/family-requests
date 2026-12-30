@@ -33,7 +33,7 @@
       background-size: 20px 20px;
       color: var(--text);
       line-height: 1.5;
-    }
+    }  
 
     .hidden { display: none !important; }
 
@@ -281,6 +281,55 @@
     .badge-admin { background: #ccfbf1; color: #0f766e; }
     .badge-disabled { background: #fee2e2; color: #991b1b; }
     .edit-box { border: 1px dashed #0d5351; background: #f0fdfa; border-radius: 14px; padding: 14px; margin-top: 12px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    }
+    .modal-card h3 { margin: 0 0 8px; color: var(--primary); font-size: 1.12rem; }
+    .modal-card p { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+    .dl-progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .dl-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0d5351, #10b981);
+      transition: width 0.2s ease;
+    }
+    .dl-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .changelog-list {
+      margin: 10px 0 14px;
+      padding-right: 18px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .changelog-list li { margin-bottom: 6px; }
   </style>
 </head>
 <body>
@@ -345,6 +394,7 @@
     </nav>
 
     <section id="requestsTab">
+
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
@@ -511,10 +561,52 @@
     </section>
   </main>
 
+  <div id="updateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="modal-card">
+      <h3 id="updateModalTitle">يتوفر تحديث جديد للتطبيق</h3>
+      <p id="updateModalDesc">الإصدار الجديد جاهز للتنزيل عبر الرابط الثابت.</p>
+      <div id="updateProgressBox" class="hidden">
+        <div class="dl-progress-wrap">
+          <div id="updateProgressFill" class="dl-progress-fill"></div>
+        </div>
+        <div class="dl-progress-meta">
+          <span id="updateProgressText">0%</span>
+          <span id="updateProgressStatus">جارٍ التحميل...</span>
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 12px;">
+        <button type="button" id="startUpdateBtn" class="success">تنزيل التحديث الآن</button>
+        <button type="button" id="dismissUpdateBtn" class="secondary">لاحقًا</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="postUpdateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postUpdateTitle">
+    <div class="modal-card">
+      <h3 id="postUpdateTitle">تم التحديث بنجاح</h3>
+      <p id="postUpdateSubtitle">أبرز التحسينات والميزات في هذا الإصدار:</p>
+      <ul id="postUpdateNotes" class="changelog-list"></ul>
+      <div class="actions">
+        <button type="button" id="closePostUpdateBtn">حسنًا</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const APP_VERSION = '1.0.0';
       const DEFAULT_URGENCY = 'important';
+      const UPDATE_CONFIG = {
+        manifestUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/latest.json',
+        latestApkUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/family-requests-latest.apk',
+        releaseNotes: {
+          '1.0.0': [
+            'تثبيت الأولوية الافتراضية على «مهم» وضمان الحفظ دون إعادة اختيار.',
+            'شاشة دخول بصورة واحدة متكاملة وإظهار رقم النسخة.',
+            'فصل الإحصائيات في تبويب مستقل وإبراز قائمة الطلبات.'
+          ]
+        }
+      };
 
       const SUPABASE_CONFIG = {
         url: 'https://family-sync-proxy.b-alshuja.workers.dev',
@@ -526,7 +618,8 @@
         categories: 'family_requests_categories_v1',
         members: 'family_requests_members_v2',
         session: 'family_requests_session_v2',
-        biometric: 'family_requests_biometric_v1'
+        biometric: 'family_requests_biometric_v1',
+        lastSeenVersion: 'family_requests_last_seen_version_v1'
       };
 
       const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
@@ -595,7 +688,20 @@
         cancelMemberEditBtn: document.getElementById('cancelMemberEditBtn'),
         newCategoryInput: document.getElementById('newCategoryInput'),
         addCategoryBtn: document.getElementById('addCategoryBtn'),
-        categoriesChips: document.getElementById('categoriesChips')
+        categoriesChips: document.getElementById('categoriesChips'),
+        updateModal: document.getElementById('updateModal'),
+        updateModalTitle: document.getElementById('updateModalTitle'),
+        updateModalDesc: document.getElementById('updateModalDesc'),
+        updateProgressBox: document.getElementById('updateProgressBox'),
+        updateProgressFill: document.getElementById('updateProgressFill'),
+        updateProgressText: document.getElementById('updateProgressText'),
+        updateProgressStatus: document.getElementById('updateProgressStatus'),
+        startUpdateBtn: document.getElementById('startUpdateBtn'),
+        dismissUpdateBtn: document.getElementById('dismissUpdateBtn'),
+        postUpdateModal: document.getElementById('postUpdateModal'),
+        postUpdateTitle: document.getElementById('postUpdateTitle'),
+        postUpdateNotes: document.getElementById('postUpdateNotes'),
+        closePostUpdateBtn: document.getElementById('closePostUpdateBtn')
       };
 
       let currentUser = null;
@@ -883,7 +989,7 @@
           return { ok: false, error: `${label}: ${detail}` };
         }
       }
-
+      
       async function syncFromCloud() {
         const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
         const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
@@ -910,7 +1016,7 @@
           const catsRows = catsRes.data || [];
           const membersRows = membersRes.data || [];
           const reqRows = reqRes.data || [];
-
+        
           const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
           const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
           const reqs = reqRows.map((r) => ({
@@ -1166,11 +1272,131 @@
       el.filterStatus.addEventListener('change', renderRequests);
       el.filterAssignee.addEventListener('change', renderRequests);
 
+      let pendingUpdateInfo = {
+        version: APP_VERSION,
+        apkUrl: UPDATE_CONFIG.latestApkUrl,
+        notes: UPDATE_CONFIG.releaseNotes[APP_VERSION] || []
+      };
+
+      function compareVersions(a, b) {
+        const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i += 1) {
+          const da = pa[i] || 0;
+          const db = pb[i] || 0;
+          if (da !== db) return da > db ? 1 : -1;
+        }
+        return 0;
+      }
+
+      function showPostUpdateSummaryIfNeeded() {
+        const seen = localStorage.getItem(STORAGE_KEYS.lastSeenVersion);
+        if (!seen) {
+          localStorage.setItem(STORAGE_KEYS.lastSeenVersion, APP_VERSION);
+          return;
+        }
+        if (compareVersions(APP_VERSION, seen) > 0) {
+          const notes = UPDATE_CONFIG.releaseNotes[APP_VERSION] || [
+            'تحسينات في الأداء واستقرار واجهة التطبيق.'
+          ];
+          el.postUpdateTitle.textContent = `تم التحديث إلى الإصدار v${APP_VERSION}`;
+          el.postUpdateNotes.innerHTML = notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+          el.postUpdateModal?.classList.remove('hidden');
+          localStorage.setItem(STORAGE_KEYS.lastSeenVersion, APP_VERSION);
+        }
+      }
+
+      function setUpdateProgress(pct, statusText) {
+        const safe = Math.max(0, Math.min(100, Math.round(pct)));
+        if (el.updateProgressFill) el.updateProgressFill.style.width = `${safe}%`;
+        if (el.updateProgressText) el.updateProgressText.textContent = `${safe}%`;
+        if (el.updateProgressStatus && statusText) el.updateProgressStatus.textContent = statusText;
+      }
+
+      function openUpdatePrompt(info) {
+        pendingUpdateInfo = { ...pendingUpdateInfo, ...(info || {}) };
+        el.updateModalTitle.textContent = `يتوفر تحديث جديد (v${pendingUpdateInfo.version})`;
+        el.updateModalDesc.textContent = 'سيتم التنزيل من الرابط الثابت للأحدث دون الحاجة لرابط متغير.';
+        el.updateProgressBox?.classList.add('hidden');
+        setUpdateProgress(0, 'جاهز للتنزيل');
+        el.startUpdateBtn.disabled = false;
+        el.updateModal?.classList.remove('hidden');
+      }
+
+      function downloadUpdateWithProgress() {
+        const targetUrl = pendingUpdateInfo.apkUrl || UPDATE_CONFIG.latestApkUrl;
+        el.updateProgressBox?.classList.remove('hidden');
+        el.startUpdateBtn.disabled = true;
+        setUpdateProgress(5, 'جارٍ الاتصال بالرابط الثابت...');
+
+        if (typeof XMLHttpRequest !== 'undefined') {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', targetUrl, true);
+          xhr.responseType = 'blob';
+          xhr.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              setUpdateProgress((ev.loaded / ev.total) * 100, 'جارٍ تنزيل ملف التحديث...');
+            } else {
+              setUpdateProgress(45, 'جارٍ التنزيل...');
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.response) {
+              setUpdateProgress(100, 'اكتمل التنزيل');
+              const blobUrl = URL.createObjectURL(xhr.response);
+              const a = document.createElement('a');
+              a.href = blobUrl;
+              a.download = 'family-requests-latest.apk';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+            } else {
+              setUpdateProgress(100, 'فتح الرابط المباشر للتنزيل...');
+              window.open(targetUrl, '_blank', 'noopener');
+            }
+            el.startUpdateBtn.disabled = false;
+          };
+          xhr.onerror = () => {
+            setUpdateProgress(100, 'تعذر التتبع المباشر — تم فتح الرابط الثابت');
+            window.open(targetUrl, '_blank', 'noopener');
+            el.startUpdateBtn.disabled = false;
+          };
+          xhr.send();
+        } else {
+          window.open(targetUrl, '_blank', 'noopener');
+          el.startUpdateBtn.disabled = false;
+        }
+      }
+
+      async function checkForAppUpdate() {
+        if (!UPDATE_CONFIG.manifestUrl) return;
+        try {
+          const res = await fetch(`${UPDATE_CONFIG.manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.version && compareVersions(data.version, APP_VERSION) > 0) {
+            openUpdatePrompt({
+              version: data.version,
+              apkUrl: data.apkUrl || UPDATE_CONFIG.latestApkUrl,
+              notes: Array.isArray(data.notes) ? data.notes : pendingUpdateInfo.notes
+            });
+          }
+        } catch {}
+      }
+
+      el.startUpdateBtn?.addEventListener('click', downloadUpdateWithProgress);
+      el.dismissUpdateBtn?.addEventListener('click', () => el.updateModal?.classList.add('hidden'));
+      el.closePostUpdateBtn?.addEventListener('click', () => el.postUpdateModal?.classList.add('hidden'));
+
       renderLoginVersion();
+      showPostUpdateSummaryIfNeeded();
       syncFromCloud();
       resetAddRequestFormDefaults();
       syncReminderFields();
       syncAuthUI();
+      checkForAppUpdate();
     })();
   </script>
 </body>
