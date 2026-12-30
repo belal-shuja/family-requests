@@ -368,6 +368,10 @@
         <div id="biometricStatusText" class="bio-status"></div>
       </div>
 
+      <button type="button" id="exitAppBtn" class="secondary" style="width: 100%; padding: 10px; margin-top: 10px;">
+        إغلاق التطبيق
+      </button>
+
       <div id="loginVersionBadge" class="login-version">الإصدار v1.0.0</div>
     </form>
   </section>
@@ -381,7 +385,6 @@
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="refreshSyncBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">مزامنة</button>
-        <button type="button" id="toggleNotificationsBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">الإشعارات: متوقفة</button>
         <button type="button" id="toggleBiometricBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">البصمة: متوقفة</button>
         <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
       </div>
@@ -740,7 +743,7 @@
       );
 
       function renderLoginVersion() {
-        if (el.loginVersionBadge) el.loginVersionBadge.textContent = `الإصدار v${APP_VERSION} • بناء ${BUILD_STAMP}`;
+        if (el.loginVersionBadge) el.loginVersionBadge.textContent = `الإصدار v${APP_VERSION}`;
       }
 
       function setSyncStatus(text) {
@@ -1185,6 +1188,16 @@
       });
 
       el.logoutBtn.addEventListener('click', logout);
+      document.getElementById('exitAppBtn')?.addEventListener('click', () => {
+        try {
+          const capApp = window.Capacitor?.Plugins?.App;
+          if (capApp && typeof capApp.exitApp === 'function') {
+            capApp.exitApp();
+            return;
+          }
+        } catch {}
+        try { window.close(); } catch {}
+      });
       document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
       el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
       el.backToRequestsFromStatsBtn?.addEventListener('click', () => switchTab('requestsTab'));
@@ -1457,7 +1470,9 @@
       function syncPushUI() {
         const cfg = getPushConfig();
         const webPerm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
-        const isOn = Boolean(cfg.enabled) && (webPerm === 'granted' || Boolean(cfg.token));
+        const hasCapLocal = Boolean(window.Capacitor?.Plugins?.LocalNotifications);
+        const hasCapPush = Boolean(window.Capacitor?.Plugins?.PushNotifications);
+        const isOn = Boolean(cfg.enabled) && (webPerm === 'granted' || hasCapLocal || hasCapPush || Boolean(cfg.token));
         if (el.toggleNotificationsBtn) {
           el.toggleNotificationsBtn.textContent = isOn ? 'الإشعارات: مفعّلة' : 'الإشعارات: متوقفة';
           el.toggleNotificationsBtn.classList.toggle('success', isOn);
@@ -1472,10 +1487,38 @@
         }
       }
 
+      async function ensureLocalNotificationPermission(requestIfNeeded = false) {
+        try {
+          const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
+          if (capNotif) {
+            if (typeof capNotif.checkPermissions === 'function') {
+              const cur = await capNotif.checkPermissions();
+              if (cur?.display === 'granted') return true;
+            }
+            if (requestIfNeeded && typeof capNotif.requestPermissions === 'function') {
+              const req = await capNotif.requestPermissions();
+              if (req?.display === 'granted') return true;
+            }
+          }
+        } catch {}
+        if (typeof Notification !== 'undefined') {
+          if (Notification.permission === 'granted') return true;
+          if (requestIfNeeded) {
+            try {
+              const p = await Notification.requestPermission();
+              return p === 'granted';
+            } catch {}
+          }
+        }
+        return false;
+      }
+
       async function sendDeviceNotification(title, body, tag = 'family-req') {
         try {
           const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
           if (capNotif && typeof capNotif.schedule === 'function') {
+            const hasPerm = await ensureLocalNotificationPermission(true);
+            if (!hasPerm) return false;
             await capNotif.schedule({
               notifications: [{
                 title,
@@ -1544,38 +1587,43 @@
         bindCapacitorPushListeners();
         let granted = false;
         let nativePushUsed = false;
+        let localGranted = false;
 
         try {
           const capPush = window.Capacitor?.Plugins?.PushNotifications;
           if (capPush && typeof capPush.requestPermissions === 'function') {
             nativePushUsed = true;
             const perm = await capPush.requestPermissions();
-            if (perm?.receive === 'granted' && typeof capPush.register === 'function') {
-              await capPush.register();
+            if (perm?.receive === 'granted') {
               granted = true;
+              if (typeof capPush.register === 'function') {
+                await capPush.register();
+              }
             }
           }
         } catch {}
 
-        if (!nativePushUsed && typeof Notification !== 'undefined') {
-          const perm = await Notification.requestPermission();
-          granted = perm === 'granted';
-        }
+        localGranted = await ensureLocalNotificationPermission(true);
+        const effectiveGranted = granted || localGranted;
 
         const existing = getPushConfig();
         savePushConfig({
-          enabled: granted,
+          enabled: effectiveGranted,
           token: existing.token || '',
-          provider: nativePushUsed ? 'fcm-capacitor' : 'web-notifications',
+          provider: nativePushUsed ? 'fcm-capacitor' : 'local-notifications',
           updatedAt: new Date().toISOString()
         });
 
-        if (granted) {
+        if (effectiveGranted) {
           if (existing.token) await registerPushTokenCloud(existing.token);
           await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
-          alert(nativePushUsed ? 'تم طلب تسجيل الدفع الفوري؛ سيظهر رمز الجهاز فور استلامه من FCM.' : 'تم تفعيل إشعارات المتصفح/الجهاز.');
+          alert(
+            nativePushUsed && granted
+              ? 'تم تفعيل الدفع الفوري والإشعارات؛ سيظهر رمز الجهاز فور استلامه من FCM.'
+              : 'تم تفعيل إشعارات الجهاز المحلية بنجاح.'
+          );
         } else {
-          alert('لم يتم منح إذن الإشعارات بعد. فعّله من إعدادات الجهاز ثم أعد المحاولة.');
+          alert('لم يتم منح إذن الإشعارات بعد. في أندرويد 13+ تأكد من السماح بالإشعارات في إعدادات التطبيق ثم أعد المحاولة.');
         }
       }
 
