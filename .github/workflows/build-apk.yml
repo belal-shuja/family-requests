@@ -42,7 +42,7 @@ jobs:
       - name: Initialize Capacitor Android project
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @aparajita/capacitor-biometric-auth@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/local-notifications@6 @capacitor/push-notifications@6 @aparajita/capacitor-biometric-auth@6
           npx cap init "Family Requests" "com.balshuja.familyrequests" --web-dir=www
           rm -f capacitor.config.ts
           cat > capacitor.config.json <<'EOF'
@@ -85,6 +85,13 @@ jobs:
               text = text.replace(
                   "<application",
                   '<uses-permission android:name="android.permission.INTERNET" />\n    <application',
+                  1,
+              )
+
+          if "android.permission.POST_NOTIFICATIONS" not in text:
+              text = text.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',
                   1,
               )
 
