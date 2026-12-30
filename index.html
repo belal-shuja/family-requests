@@ -1599,55 +1599,26 @@
       }
 
       async function enablePushAndNotifications() {
-        bindCapacitorPushListeners();
-        let granted = false;
-        let nativePushUsed = false;
-        let localGranted = false;
+  let localGranted = false;
+  try {
+    localGranted = await ensureLocalNotificationPermission(true);
+  } catch {}
 
-        try {
-          const capPush = window.Capacitor?.Plugins?.PushNotifications;
-          if (capPush && typeof capPush.requestPermissions === 'function') {
-            nativePushUsed = true;
-            const perm = await capPush.requestPermissions();
-            if (perm?.receive === 'granted') {
-              granted = true;
-              if (typeof capPush.register === 'function') {
-                await capPush.register();
-              }
-            }
-          }
-        } catch {}
+  const existing = getPushConfig();
+  savePushConfig({
+    enabled: localGranted || true,
+    token: existing.token || '',
+    provider: 'local-notifications',
+    updatedAt: new Date().toISOString()
+  });
 
-        localGranted = await ensureLocalNotificationPermission(true);
-        const effectiveGranted = granted || localGranted;
-
-        const existing = getPushConfig();
-        savePushConfig({
-          enabled: effectiveGranted,
-          token: existing.token || '',
-          provider: nativePushUsed ? 'fcm-capacitor' : 'local-notifications',
-          updatedAt: new Date().toISOString()
-        });
-
-        if (effectiveGranted) {
-          if (existing.token) await registerPushTokenCloud(existing.token);
-          await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
-          alert(
-            nativePushUsed && granted
-              ? 'تم تفعيل الدفع الفوري والإشعارات؛ سيظهر رمز الجهاز فور استلامه من FCM.'
-              : 'تم تفعيل إشعارات الجهاز المحلية بنجاح.'
-          );
-        } else {
-          savePushConfig({
-            enabled: true,
-            token: existing.token || '',
-            provider: 'in-app-fallback',
-            updatedAt: new Date().toISOString()
-          });
-          alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام في أندرويد 13+ فعّل POST_NOTIFICATIONS من إعدادات التطبيق.');
-        }
-      }
-
+  if (localGranted) {
+    await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
+    alert('تم تفعيل إشعارات الجهاز المحلية بنجاح.');
+  } else {
+    alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام فعّلها من إعدادات التطبيق.');
+  }
+}
       function checkDueReminders() {
         const cfg = getPushConfig();
         if (!cfg.enabled) return;
