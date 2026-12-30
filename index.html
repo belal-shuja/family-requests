@@ -381,6 +381,7 @@
       </div>
       <div style="display: flex; gap: 8px; flex-wrap: wrap;">
         <button type="button" id="refreshSyncBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">مزامنة</button>
+        <button type="button" id="toggleNotificationsBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">الإشعارات: متوقفة</button>
         <button type="button" id="toggleBiometricBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">البصمة: متوقفة</button>
         <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
       </div>
@@ -558,6 +559,19 @@
         </div>
         <div id="categoriesChips" class="chip-list"></div>
       </div>
+
+      <div class="card">
+        <h3>الإشعارات والدفع الفوري (Push)</h3>
+        <p class="hint" id="pushStatusText">حالة الدفع الفوري: غير مفعّل</p>
+        <div class="actions" style="margin-top: 8px;">
+          <button type="button" id="enablePushBtn" class="success">تفعيل إشعارات الجهاز والدفع الفوري</button>
+          <button type="button" id="testLocalNotifBtn" class="secondary">اختبار إشعار محلي</button>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="pushTokenPreview">رمز الجهاز / الاشتراك (Token)</label>
+          <input id="pushTokenPreview" type="text" readonly placeholder="سيظهر هنا بعد التهيئة" />
+        </div>
+      </div>
     </section>
   </main>
 
@@ -594,12 +608,18 @@
 
   <script>
     (() => {
-      const APP_VERSION = '1.0.0';
+      const APP_VERSION = '1.0.1';
+      const BUILD_STAMP = '2026-12-30';
       const DEFAULT_URGENCY = '';
       const UPDATE_CONFIG = {
         manifestUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/latest.json',
         latestApkUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/family-requests-latest.apk',
         releaseNotes: {
+          '1.0.1': [
+            'إضافة إشعارات الجهاز المحلية للتنبيهات المجدولة وتحديث رقم النسخة أولًا بأول.',
+            'تهيئة البنية التحتية للدفع الفوري (FCM / Push) مع حفظ رمز الجهاز.',
+            'تحسين عرض رقم الإصدار وتاريخ البناء في شاشة الدخول.'
+          ],
           '1.0.0': [
             'تثبيت الأولوية الافتراضية على «مهم» وضمان الحفظ دون إعادة اختيار.',
             'شاشة دخول بصورة واحدة متكاملة وإظهار رقم النسخة.',
@@ -619,7 +639,9 @@
         members: 'family_requests_members_v2',
         session: 'family_requests_session_v2',
         biometric: 'family_requests_biometric_v1',
-        lastSeenVersion: 'family_requests_last_seen_version_v1'
+        lastSeenVersion: 'family_requests_last_seen_version_v1',
+        pushConfig: 'family_requests_push_config_v1',
+        firedReminders: 'family_requests_fired_reminders_v1'
       };
 
       const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
@@ -701,7 +723,12 @@
         postUpdateModal: document.getElementById('postUpdateModal'),
         postUpdateTitle: document.getElementById('postUpdateTitle'),
         postUpdateNotes: document.getElementById('postUpdateNotes'),
-        closePostUpdateBtn: document.getElementById('closePostUpdateBtn')
+        closePostUpdateBtn: document.getElementById('closePostUpdateBtn'),
+        toggleNotificationsBtn: document.getElementById('toggleNotificationsBtn'),
+        enablePushBtn: document.getElementById('enablePushBtn'),
+        testLocalNotifBtn: document.getElementById('testLocalNotifBtn'),
+        pushStatusText: document.getElementById('pushStatusText'),
+        pushTokenPreview: document.getElementById('pushTokenPreview')
       };
 
       let currentUser = null;
@@ -713,7 +740,7 @@
       );
 
       function renderLoginVersion() {
-        if (el.loginVersionBadge) el.loginVersionBadge.textContent = `الإصدار v${APP_VERSION}`;
+        if (el.loginVersionBadge) el.loginVersionBadge.textContent = `الإصدار v${APP_VERSION} • بناء ${BUILD_STAMP}`;
       }
 
       function setSyncStatus(text) {
@@ -1159,6 +1186,7 @@
 
       el.logoutBtn.addEventListener('click', logout);
       document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
       el.backToRequestsFromStatsBtn?.addEventListener('click', () => switchTab('requestsTab'));
       el.backToRequestsBtn?.addEventListener('click', () => switchTab('requestsTab'));
       el.cancelAddRequestBtn?.addEventListener('click', () => switchTab('requestsTab'));
@@ -1414,6 +1442,189 @@
         };
         img.addEventListener('error', tryNext);
       })();
+
+
+      // --- Batch 4: Device Notifications, Reminder Scheduler & Push Readiness ---
+      function getPushConfig() {
+        return readJSON(STORAGE_KEYS.pushConfig, { enabled: false, token: '', provider: 'web-push/capacitor-ready' });
+      }
+
+      function savePushConfig(cfg) {
+        writeJSON(STORAGE_KEYS.pushConfig, cfg);
+        syncPushUI();
+      }
+
+      function syncPushUI() {
+        const cfg = getPushConfig();
+        const webPerm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+        const isOn = Boolean(cfg.enabled) && (webPerm === 'granted' || Boolean(cfg.token));
+        if (el.toggleNotificationsBtn) {
+          el.toggleNotificationsBtn.textContent = isOn ? 'الإشعارات: مفعّلة' : 'الإشعارات: متوقفة';
+          el.toggleNotificationsBtn.classList.toggle('success', isOn);
+          el.toggleNotificationsBtn.classList.toggle('secondary', !isOn);
+        }
+        if (el.pushStatusText) {
+          el.pushStatusText.textContent = `حالة الدفع الفوري: ${isOn ? 'مفعّل وجاهز' : 'متوقف'} (إذن المتصفح/الجهاز: ${webPerm})`;
+        }
+        if (el.pushTokenPreview) {
+          el.pushTokenPreview.value = cfg.token || '';
+          el.pushTokenPreview.placeholder = cfg.enabled ? 'بانتظار استلام رمز FCM الحقيقي من الجهاز...' : 'سيظهر هنا بعد تفعيل الدفع الفوري';
+        }
+      }
+
+      async function sendDeviceNotification(title, body, tag = 'family-req') {
+        try {
+          const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
+          if (capNotif && typeof capNotif.schedule === 'function') {
+            await capNotif.schedule({
+              notifications: [{
+                title,
+                body,
+                id: Math.floor(Math.random() * 2000000000) + 1,
+                schedule: { at: new Date(Date.now() + 500) }
+              }]
+            });
+            return true;
+          }
+        } catch {}
+
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          try {
+            new Notification(title, { body, tag, dir: 'rtl' });
+            return true;
+          } catch {}
+        }
+        return false;
+      }
+
+      function bindCapacitorPushListeners() {
+        const capPush = window.Capacitor?.Plugins?.PushNotifications;
+        if (!capPush || typeof capPush.addListener !== 'function' || window.__familyPushBound) return;
+        window.__familyPushBound = true;
+
+        capPush.addListener('registration', async (tokenObj) => {
+          const realToken = tokenObj?.value || '';
+          if (!realToken) return;
+          const prev = getPushConfig();
+          savePushConfig({ ...prev, enabled: true, token: realToken, provider: 'fcm-capacitor', updatedAt: new Date().toISOString() });
+          await registerPushTokenCloud(realToken);
+        });
+
+        capPush.addListener('registrationError', (err) => {
+          const prev = getPushConfig();
+          savePushConfig({ ...prev, enabled: false, lastError: formatErrorDetail(err), updatedAt: new Date().toISOString() });
+        });
+
+        capPush.addListener('pushNotificationReceived', (notif) => {
+          const title = notif?.title || 'Family Requests';
+          const body = notif?.body || 'وصلك تنبيه جديد.';
+          sendDeviceNotification(title, body, notif?.id || 'push-recv');
+        });
+      }
+
+      async function registerPushTokenCloud(token) {
+        if (!cloudEnabled || !token) return;
+        try {
+          const owner = currentUser?.name || 'unknown';
+          await sbRequest('push_tokens?on_conflict=token', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify([{
+              token,
+              member_name: owner,
+              app_version: APP_VERSION,
+              platform: window.Capacitor?.getPlatform?.() || 'web',
+              updated_at: new Date().toISOString()
+            }])
+          });
+        } catch {}
+      }
+
+      async function enablePushAndNotifications() {
+        bindCapacitorPushListeners();
+        let granted = false;
+        let nativePushUsed = false;
+
+        try {
+          const capPush = window.Capacitor?.Plugins?.PushNotifications;
+          if (capPush && typeof capPush.requestPermissions === 'function') {
+            nativePushUsed = true;
+            const perm = await capPush.requestPermissions();
+            if (perm?.receive === 'granted' && typeof capPush.register === 'function') {
+              await capPush.register();
+              granted = true;
+            }
+          }
+        } catch {}
+
+        if (!nativePushUsed && typeof Notification !== 'undefined') {
+          const perm = await Notification.requestPermission();
+          granted = perm === 'granted';
+        }
+
+        const existing = getPushConfig();
+        savePushConfig({
+          enabled: granted,
+          token: existing.token || '',
+          provider: nativePushUsed ? 'fcm-capacitor' : 'web-notifications',
+          updatedAt: new Date().toISOString()
+        });
+
+        if (granted) {
+          if (existing.token) await registerPushTokenCloud(existing.token);
+          await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
+          alert(nativePushUsed ? 'تم طلب تسجيل الدفع الفوري؛ سيظهر رمز الجهاز فور استلامه من FCM.' : 'تم تفعيل إشعارات المتصفح/الجهاز.');
+        } else {
+          alert('لم يتم منح إذن الإشعارات بعد. فعّله من إعدادات الجهاز ثم أعد المحاولة.');
+        }
+      }
+
+      function checkDueReminders() {
+        const cfg = getPushConfig();
+        if (!cfg.enabled) return;
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const fired = readJSON(STORAGE_KEYS.firedReminders, {});
+        let changed = false;
+
+        getRequests().forEach((req) => {
+          if (req.done || !req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return;
+          let dueKey = '';
+          if (req.reminderType === 'daily' && req.reminderTime === hhmm) {
+            dueKey = `${req.id}:daily:${now.toISOString().slice(0, 10)}:${hhmm}`;
+          } else if (req.reminderType === 'hourly' && now.getMinutes() === 0) {
+            dueKey = `${req.id}:hourly:${now.toISOString().slice(0, 13)}`;
+          } else if ((req.reminderType === 'once' || req.reminderType === 'weekly') && req.reminderAt) {
+            const target = new Date(req.reminderAt);
+            if (!Number.isNaN(target.getTime()) && now >= target) {
+              dueKey = `${req.id}:${req.reminderType}:${req.reminderAt}`;
+            }
+          }
+          if (dueKey && !fired[dueKey]) {
+            fired[dueKey] = Date.now();
+            changed = true;
+            sendDeviceNotification(`تذكير طلب: ${req.title}`, `الفئة: ${req.category || '-'} • المسؤول: ${req.assignee || 'غير محدد'}`, dueKey);
+          }
+        });
+
+        if (changed) writeJSON(STORAGE_KEYS.firedReminders, fired);
+      }
+
+      el.toggleNotificationsBtn?.addEventListener('click', async () => {
+        const cfg = getPushConfig();
+        if (cfg.enabled) {
+          savePushConfig({ ...cfg, enabled: false });
+        } else {
+          await enablePushAndNotifications();
+        }
+      });
+      el.enablePushBtn?.addEventListener('click', enablePushAndNotifications);
+      el.testLocalNotifBtn?.addEventListener('click', async () => {
+        const ok = await sendDeviceNotification('اختبار تنبيه — Family Requests', `الإصدار v${APP_VERSION} • الإشعارات المحلية تعمل.`, 'test-notif');
+        if (!ok) alert('تعذر عرض الإشعار؛ فعّل إذن الإشعارات من إعدادات الجهاز أو المتصفح.');
+      });
+      syncPushUI();
+      setInterval(checkDueReminders, 30000);
 
       renderLoginVersion();
       showPostUpdateSummaryIfNeeded();
