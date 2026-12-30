@@ -33,7 +33,7 @@
       background-size: 20px 20px;
       color: var(--text);
       line-height: 1.5;
-    }  
+    }
 
     .hidden { display: none !important; }
 
@@ -54,24 +54,30 @@
       justify-content: center;
       padding: 16px;
       position: relative;
-      background: linear-gradient(
-        165deg,
-        #0d5351 0%,
-        #0f766e 55%,
-        #0f172a 100%
-      );
+      overflow: hidden;
+      background: #0a3d3c;
+    }
+    .login-bg-image {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
+      pointer-events: none;
     }
     #loginScreen::before {
       content: '';
-      position: absolute;
+      position: fixed;
       inset: 0;
       background: linear-gradient(
         165deg,
-        rgba(13, 83, 81, 0.72) 0%,
-        rgba(15, 118, 110, 0.62) 50%,
-        rgba(15, 23, 42, 0.84) 100%
+        rgba(10, 61, 60, 0.58) 0%,
+        rgba(15, 23, 42, 0.72) 100%
       );
       z-index: 1;
+      pointer-events: none;
     }
 
     .login-container {
@@ -282,9 +288,9 @@
   <div id="splashScreen" aria-label="شاشة البداية"></div>
 
   <section id="loginScreen" class="hidden">
+    <img src="./assets/orders-box.png" alt="" class="login-bg-image" onerror="this.style.display='none'" />
     <form id="loginForm" class="login-container">
       <div class="login-header">
-        <img src="./assets/orders-box.png" alt="Family Requests" class="login-box-img" onerror="this.style.display='none'" />
         <h1>Family Requests</h1>
         <p>اختر الحساب ثم أدخل كلمة المرور</p>
       </div>
@@ -333,16 +339,12 @@
 
     <nav class="nav-tabs" aria-label="أقسام التطبيق">
       <button type="button" class="tab-btn active" data-tab="requestsTab">الطلبات</button>
+      <button type="button" class="tab-btn" id="statsTabBtn" data-tab="statsTab">الإحصائيات</button>
       <button type="button" class="tab-btn" data-tab="addRequestTab">إضافة طلب</button>
       <button type="button" class="tab-btn" id="manageTabBtn" data-tab="manageTab">الإعدادات والأفراد</button>
     </nav>
 
     <section id="requestsTab">
-      <div class="card" id="statsCard">
-        <h3>إحصائيات تنفيذ الأفراد</h3>
-        <div id="assigneeStats" class="stats-container"></div>
-      </div>
-
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
@@ -359,6 +361,17 @@
           </div>
         </div>
         <div id="requestsList"></div>
+      </div>
+    </section>
+
+    <section id="statsTab" class="hidden">
+      <div class="card" id="statsCard">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">إحصائيات تنفيذ الأفراد</h3>
+          <button type="button" id="backToRequestsFromStatsBtn" class="secondary" style="padding: 6px 12px; font-size: 0.85rem;">العودة للطلبات</button>
+        </div>
+        <div id="assigneeStats" class="stats-container"></div>
+        <p class="hint">اضغط على بطاقة أي فرد لعرض طلباته مباشرة في تبويب الطلبات.</p>
       </div>
     </section>
 
@@ -542,6 +555,8 @@
         appShell: document.getElementById('appShell'),
         userRoleBadge: document.getElementById('userRoleBadge'),
         logoutBtn: document.getElementById('logoutBtn'),
+        statsTabBtn: document.getElementById('statsTabBtn'),
+        backToRequestsFromStatsBtn: document.getElementById('backToRequestsFromStatsBtn'),
         manageTabBtn: document.getElementById('manageTabBtn'),
         goToAddRequestBtn: document.getElementById('goToAddRequestBtn'),
         backToRequestsBtn: document.getElementById('backToRequestsBtn'),
@@ -670,11 +685,13 @@
       }
 
       function switchTab(tabId) {
-        if (tabId === 'manageTab' && !currentUser?.isAdmin) tabId = 'requestsTab';
+        if ((tabId === 'manageTab' || tabId === 'statsTab') && !currentUser?.isAdmin) tabId = 'requestsTab';
         document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
         document.getElementById('requestsTab').classList.toggle('hidden', tabId !== 'requestsTab');
+        document.getElementById('statsTab').classList.toggle('hidden', tabId !== 'statsTab');
         document.getElementById('addRequestTab').classList.toggle('hidden', tabId !== 'addRequestTab');
         document.getElementById('manageTab').classList.toggle('hidden', tabId !== 'manageTab');
+        if (tabId === 'statsTab') renderAssigneeStats();
         if (tabId === 'addRequestTab') {
           resetAddRequestFormDefaults();
           el.title?.focus();
@@ -866,7 +883,7 @@
           return { ok: false, error: `${label}: ${detail}` };
         }
       }
-      
+
       async function syncFromCloud() {
         const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
         const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
@@ -893,7 +910,7 @@
           const catsRows = catsRes.data || [];
           const membersRows = membersRes.data || [];
           const reqRows = reqRes.data || [];
-        
+
           const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
           const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
           const reqs = reqRows.map((r) => ({
@@ -977,8 +994,8 @@
         try { currentUser = JSON.parse(raw); } catch { logout(); return; }
         el.loginScreen.classList.add('hidden'); el.appShell.classList.remove('hidden');
         el.userRoleBadge.textContent = `${currentUser.name} — ${currentUser.isAdmin ? 'مسؤول نظام' : 'فرد أسرة'}`;
-        if (currentUser.isAdmin) { el.statsCard.classList.remove('hidden'); el.manageTabBtn.classList.remove('hidden'); el.filterAssignee.disabled = false; }
-        else { el.statsCard.classList.add('hidden'); el.manageTabBtn.classList.add('hidden'); el.filterAssignee.value = currentUser.name; el.filterAssignee.disabled = true; }
+        if (currentUser.isAdmin) { el.statsTabBtn.classList.remove('hidden'); el.manageTabBtn.classList.remove('hidden'); el.filterAssignee.disabled = false; }
+        else { el.statsTabBtn.classList.add('hidden'); el.manageTabBtn.classList.add('hidden'); el.filterAssignee.value = currentUser.name; el.filterAssignee.disabled = true; }
         switchTab(document.querySelector('.tab-btn.active')?.dataset.tab || 'requestsTab');
         syncBiometricUI(); renderMembersList(); renderRequests();
       }
@@ -1028,6 +1045,7 @@
       el.logoutBtn.addEventListener('click', logout);
       document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
       el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
+      el.backToRequestsFromStatsBtn?.addEventListener('click', () => switchTab('requestsTab'));
       el.backToRequestsBtn?.addEventListener('click', () => switchTab('requestsTab'));
       el.cancelAddRequestBtn?.addEventListener('click', () => switchTab('requestsTab'));
 
@@ -1092,7 +1110,7 @@
         const editBtn = e.target.closest('button[data-edit-member]');
         if (editBtn && currentUser?.isAdmin) return openMemberEditor(editBtn.dataset.editMember);
         const statBox = e.target.closest('[data-stat-assignee]');
-        if (statBox && currentUser?.isAdmin) { el.filterAssignee.value = statBox.dataset.statAssignee; return renderRequests(); }
+        if (statBox && currentUser?.isAdmin) { el.filterAssignee.value = statBox.dataset.statAssignee; renderRequests(); switchTab('requestsTab'); return; }
         const removeBtn = e.target.closest('button[data-remove-kind]');
         if (removeBtn && currentUser?.isAdmin) {
           const { removeKind, removeValue } = removeBtn.dataset;
