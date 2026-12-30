@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Requests — طلبات الأسرة</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0d5351;
+      --primary-hover: #0a4240;
+      --danger: #e11d48;
+      --success: #10b981;
+      --border: #e2e8f0;
+      --prio-normal: #0284c7;
+      --prio-normal-bg: #e0f2fe;
+      --prio-important: #d97706;
+      --prio-important-bg: #fef3c7;
+      --prio-urgent: #dc2626;
+      --prio-urgent-bg: #fee2e2;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: #f4f7f6;
+      background-image: radial-gradient(rgba(15, 81, 50, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text);
+      line-height: 1.5;
+    }  
+
+    .hidden { display: none !important; }
+
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      cursor: pointer;
+      background: linear-gradient(165deg, #0d5351 0%, #0a3d3c 100%);
+      transition: opacity 0.35s ease;
+    }
+    #splashScreen.fade-out { opacity: 0; pointer-events: none; }
+
+    #loginScreen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      background-color: #0d5351;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><rect width='220' height='220' fill='%230d5351'/><g fill='none' stroke='%23e2e8f0' stroke-opacity='0.24' stroke-width='2'><rect x='18' y='24' width='36' height='46' rx='6' transform='rotate(-14 36 47)'/><circle cx='115' cy='42' r='16'/><path d='M165 26h34l-5 36h-24z' transform='rotate(12 182 44)'/><path d='M26 122h42v38H26z' transform='rotate(18 47 141)'/><ellipse cx='120' cy='125' rx='22' ry='13' transform='rotate(-22 120 125)'/><path d='M164 114l26-10 10 28-26 10z'/><rect x='84' y='172' width='48' height='28' rx='8' transform='rotate(9 108 186)'/><circle cx='190' cy='188' r='12'/></g><g fill='%23fef3c7' fill-opacity='0.14'><circle cx='80' cy='85' r='4'/><circle cx='152' cy='80' r='3'/><circle cx='44' cy='185' r='4'/></g></svg>");
+      background-repeat: repeat;
+      background-size: 220px 220px;
+    }
+    .login-bg-image {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 1;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+    #loginScreen::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        165deg,
+        rgba(10, 61, 60, 0.25) 0%,
+        rgba(15, 23, 42, 0.42) 100%
+      );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .login-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    .login-header { text-align: center; margin-bottom: 18px; }
+
+    .login-box-img {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      padding: 8px;
+      margin: 0 auto 10px;
+      display: block;
+    }
+
+    .login-container h1 {
+      margin: 0 0 4px;
+      color: #0d5351;
+      font-size: 1.55rem;
+      font-weight: 800;
+    }
+
+    .login-container p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    .login-version {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .biometric-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bio-btn { width: 100%; padding: 11px; background: #0f766e; color: #fff; }
+    .bio-btn:hover { background: #115e59; }
+    .bio-status { margin-top: 6px; font-size: 0.8rem; color: var(--muted); text-align: center; }
+
+    .app-wrap { max-width: 800px; margin: 0 auto; padding: 16px; }
+
+    .top-nav {
+      background: linear-gradient(135deg, #0d5351, #0a3d3c);
+      color: #fff;
+      padding: 14px 18px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(13, 83, 81, 0.15);
+    }
+
+    .top-nav h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .top-nav small { opacity: 0.92; font-size: 0.84rem; display: block; }
+
+    .sync-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    .tab-btn {
+      flex: 1 1 140px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .field { margin-bottom: 12px; }
+    label { display: block; font-weight: 700; margin-bottom: 4px; font-size: 0.88rem; }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="datetime-local"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 600px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .flex-row { display: flex; gap: 8px; }
+    .flex-row input { flex: 1; }
+
+    button {
+      font: inherit;
+      font-weight: 700;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #e2e8f0; color: #0f172a; }
+    button.secondary:hover { background: #cbd5e1; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.success { background: var(--success); color: #fff; }
+
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 600; font-size: 0.88rem; }
+    .check-row input { width: auto; transform: scale(1.1); }
+
+    .stats-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .stat-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fafbfb; cursor: pointer; }
+    .stat-name { font-weight: 800; font-size: 0.95rem; margin-bottom: 4px; color: var(--primary); }
+    .stat-nums { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--success); }
+
+    .task-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fff;
+      border-right: 5px solid var(--prio-normal);
+    }
+    .task-card.prio-normal { border-right-color: var(--prio-normal); }
+    .task-card.prio-important { border-right-color: var(--prio-important); background: #fffdf7; }
+    .task-card.prio-urgent { border-right-color: var(--prio-urgent); background: #fff7f7; }
+    .task-card.done { border-right-color: var(--success); opacity: 0.78; background: #f8fafc; }
+
+    .task-title { font-weight: 800; font-size: 1.02rem; margin-bottom: 5px; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); font-size: 0.84rem; margin-bottom: 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .prio-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
+    .prio-badge.prio-normal { background: var(--prio-normal-bg); color: var(--prio-normal); }
+    .prio-badge.prio-important { background: var(--prio-important-bg); color: var(--prio-important); }
+    .prio-badge.prio-urgent { background: var(--prio-urgent-bg); color: var(--prio-urgent); }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip { background: #f1f5f9; border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; }
+    .chip .remove-btn { background: #fee2e2; color: #991b1b; border: 0; border-radius: 999px; padding: 2px 7px; font-size: 0.75rem; cursor: pointer; }
+    .hint { color: var(--muted); font-size: 0.84rem; margin-top: 6px; }
+
+    .member-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 10px; background: #f8fafc; }
+    .member-info strong { display: block; font-size: 0.96rem; }
+    .member-info small { color: var(--muted); font-size: 0.82rem; }
+    .badge-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-right: 6px; }
+    .badge-admin { background: #ccfbf1; color: #0f766e; }
+    .badge-disabled { background: #fee2e2; color: #991b1b; }
+    .edit-box { border: 1px dashed #0d5351; background: #f0fdfa; border-radius: 14px; padding: 14px; margin-top: 12px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    }
+    .modal-card h3 { margin: 0 0 8px; color: var(--primary); font-size: 1.12rem; }
+    .modal-card p { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+    .dl-progress-wrap {
+      width: 100%;
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .dl-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0d5351, #10b981);
+      transition: width 0.2s ease;
+    }
+    .dl-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .changelog-list {
+      margin: 10px 0 14px;
+      padding-right: 18px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .changelog-list li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+
+  <div id="splashScreen" aria-label="شاشة البداية"></div>
+
+  <section id="loginScreen" class="hidden">
+    <img id="loginBgImg" src="./assets/orders-box.png" alt="" class="login-bg-image" data-candidates="./assets/orders-box.png,assets/orders-box.png,./orders-box.png,./assets/login-bg.png,./assets/splash.png" />
+    <form id="loginForm" class="login-container">
+      <div class="login-header">
+        <h1>Family Requests</h1>
+        <p>اختر الحساب ثم أدخل كلمة المرور</p>
+      </div>
+
+      <div class="field">
+        <label for="loginUserSelect">الحساب</label>
+        <select id="loginUserSelect" required></select>
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">كلمة المرور</label>
+        <input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" required />
+      </div>
+
+      <label class="check-row" for="rememberSession">
+        <input id="rememberSession" type="checkbox" checked />
+        تذكر تسجيل دخولي على هذا الجهاز
+      </label>
+
+      <button type="submit" style="width: 100%; padding: 12px; margin-top: 8px;">دخول</button>
+
+      <div id="biometricLoginBox" class="biometric-box hidden">
+        <button type="button" id="biometricLoginBtn" class="bio-btn">
+          دخول سريع بالبصمة
+        </button>
+        <div id="biometricStatusText" class="bio-status"></div>
+      </div>
+
+      <button type="button" id="exitAppBtn" class="secondary" style="width: 100%; padding: 10px; margin-top: 10px;">
+        إغلاق التطبيق
+      </button>
+
+      <div id="loginVersionBadge" class="login-version">الإصدار v1.0.0</div>
+    </form>
+  </section>
+
+  <main id="appShell" class="app-wrap hidden">
+    <header class="top-nav">
+      <div>
+        <h2>Family Requests</h2>
+        <small id="userRoleBadge"></small>
+        <span id="syncStatusBadge" class="sync-pill">محلي فقط (أضف بيانات Supabase للمزامنة)</span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" id="refreshSyncBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">مزامنة</button>
+        <button type="button" id="toggleBiometricBtn" class="secondary" style="padding: 6px 10px; font-size: 0.82rem;">البصمة: متوقفة</button>
+        <button type="button" id="logoutBtn" class="danger" style="padding: 6px 12px; font-size: 0.85rem;">خروج</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" aria-label="أقسام التطبيق">
+      <button type="button" class="tab-btn active" data-tab="requestsTab">الطلبات</button>
+      <button type="button" class="tab-btn" id="statsTabBtn" data-tab="statsTab">الإحصائيات</button>
+      <button type="button" class="tab-btn" data-tab="addRequestTab">إضافة طلب</button>
+      <button type="button" class="tab-btn" id="manageTabBtn" data-tab="manageTab">الإعدادات والأفراد</button>
+    </nav>
+
+    <section id="requestsTab">
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <select id="filterStatus" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="all">الكل</option>
+              <option value="open">قيد التنفيذ</option>
+              <option value="done">المكتملة</option>
+            </select>
+            <select id="filterAssignee" style="padding: 6px; font-size: 0.85rem; width: auto;">
+              <option value="">كل المسؤولين</option>
+            </select>
+          </div>
+        </div>
+        <div id="requestsList"></div>
+      </div>
+    </section>
+
+    <section id="statsTab" class="hidden">
+      <div class="card" id="statsCard">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">إحصائيات تنفيذ الأفراد</h3>
+          <button type="button" id="backToRequestsFromStatsBtn" class="secondary" style="padding: 6px 12px; font-size: 0.85rem;">العودة للطلبات</button>
+        </div>
+        <div id="assigneeStats" class="stats-container"></div>
+        <p class="hint">اضغط على بطاقة أي فرد لعرض طلباته مباشرة في تبويب الطلبات.</p>
+      </div>
+    </section>
+
+    <section id="addRequestTab" class="hidden">
+      <form id="requestForm" class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 style="margin: 0; border: 0; padding: 0;">إضافة طلب جديد</h3>
+          <button type="button" id="backToRequestsBtn" class="secondary" style="padding: 6px 12px; font-size: 0.85rem;">العودة للطلبات</button>
+        </div>
+
+        <div class="field">
+          <label for="taskTitle">عنوان الطلب</label>
+          <input id="taskTitle" type="text" required />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="taskCategory">الفئة</label>
+            <select id="taskCategory"></select>
+          </div>
+          <div class="field">
+            <label for="taskUrgency">الأولوية</label>
+            <select id="taskUrgency" required>
+              <option value="">اختر الأولوية</option>
+              <option value="normal">عادي</option>
+              <option value="important">مهم</option>
+              <option value="urgent">عاجل</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="taskAssignee">المسؤول عن التنفيذ</label>
+            <select id="taskAssignee"></select>
+          </div>
+          <div class="field">
+            <label for="reminderType">نوع التنبيه</label>
+            <select id="reminderType">
+              <option value="none">بدون تنبيه</option>
+              <option value="once">مرة واحدة</option>
+              <option value="hourly">كل ساعة</option>
+              <option value="daily">كل يوم</option>
+              <option value="weekly">كل أسبوع</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="reminderDateTimeWrap" class="field hidden">
+          <label id="reminderInputLabel" for="taskReminder">التاريخ والوقت</label>
+          <input id="taskReminder" type="datetime-local" />
+        </div>
+
+        <div id="reminderTimeOnlyWrap" class="field hidden">
+          <label for="taskReminderTime">وقت التنبيه</label>
+          <input id="taskReminderTime" type="time" />
+        </div>
+
+        <label class="check-row" for="taskReminderEnabled">
+          <input id="taskReminderEnabled" type="checkbox" />
+          تفعيل التنبيه
+        </label>
+
+        <div class="actions" style="margin-top: 10px;">
+          <button type="submit">حفظ الطلب</button>
+          <button type="button" id="cancelAddRequestBtn" class="secondary">إلغاء</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="manageTab" class="hidden">
+      <div class="card">
+        <h3>إدارة أفراد الأسرة</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="newMemberName">اسم الفرد</label>
+            <input id="newMemberName" type="text" placeholder="مثال: سارة" />
+          </div>
+          <div class="field">
+            <label for="newMemberPass">كلمة المرور</label>
+            <input id="newMemberPass" type="password" placeholder="أدخل كلمة المرور" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="check-row" for="isMemberAdmin">
+            <input id="isMemberAdmin" type="checkbox" />
+            صلاحيات مسؤول نظام
+          </label>
+          <label class="check-row" for="isMemberActive">
+            <input id="isMemberActive" type="checkbox" checked />
+            الحساب نشط
+          </label>
+        </div>
+        <button type="button" id="addMemberBtn" style="margin-top: 6px;">إضافة فرد جديد</button>
+
+        <div id="membersList"></div>
+
+        <div id="editMemberBox" class="edit-box hidden">
+          <h4 style="margin: 0 0 10px; color: var(--primary);">
+            تعديل بيانات الفرد: <span id="editingMemberLabel"></span>
+          </h4>
+          <input type="hidden" id="editMemberOriginalName" />
+          <div class="grid-2">
+            <div class="field">
+              <label for="editMemberName">الاسم</label>
+              <input id="editMemberName" type="text" />
+            </div>
+            <div class="field">
+              <label for="editMemberPass">كلمة مرور جديدة (اختياري)</label>
+              <input id="editMemberPass" type="password" placeholder="اتركه فارغًا للإبقاء على الحالية" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <label class="check-row" for="editMemberAdmin">
+              <input id="editMemberAdmin" type="checkbox" />
+              صلاحيات مسؤول نظام
+            </label>
+            <label class="check-row" for="editMemberActive">
+              <input id="editMemberActive" type="checkbox" />
+              الحساب نشط
+            </label>
+          </div>
+          <div class="actions">
+            <button type="button" id="saveMemberEditBtn" class="success">حفظ التعديلات</button>
+            <button type="button" id="cancelMemberEditBtn" class="secondary">إلغاء</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>إدارة الفئات</h3>
+        <div class="flex-row">
+          <input id="newCategoryInput" type="text" />
+          <button type="button" id="addCategoryBtn">إضافة</button>
+        </div>
+        <div id="categoriesChips" class="chip-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>الإشعارات والدفع الفوري (Push)</h3>
+        <p class="hint" id="pushStatusText">حالة الدفع الفوري: غير مفعّل</p>
+        <div class="actions" style="margin-top: 8px;">
+          <button type="button" id="enablePushBtn" class="success">تفعيل إشعارات الجهاز والدفع الفوري</button>
+          <button type="button" id="testLocalNotifBtn" class="secondary">اختبار إشعار محلي</button>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="pushTokenPreview">رمز الجهاز / الاشتراك (Token)</label>
+          <input id="pushTokenPreview" type="text" readonly placeholder="سيظهر هنا بعد التهيئة" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="updateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="modal-card">
+      <h3 id="updateModalTitle">يتوفر تحديث جديد للتطبيق</h3>
+      <p id="updateModalDesc">الإصدار الجديد جاهز للتنزيل عبر الرابط الثابت.</p>
+      <div id="updateProgressBox" class="hidden">
+        <div class="dl-progress-wrap">
+          <div id="updateProgressFill" class="dl-progress-fill"></div>
+        </div>
+        <div class="dl-progress-meta">
+          <span id="updateProgressText">0%</span>
+          <span id="updateProgressStatus">جارٍ التحميل...</span>
+        </div>
+      </div>
+      <div class="actions" style="margin-top: 12px;">
+        <button type="button" id="startUpdateBtn" class="success">تنزيل التحديث الآن</button>
+        <button type="button" id="dismissUpdateBtn" class="secondary">لاحقًا</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="postUpdateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postUpdateTitle">
+    <div class="modal-card">
+      <h3 id="postUpdateTitle">تم التحديث بنجاح</h3>
+      <p id="postUpdateSubtitle">أبرز التحسينات والميزات في هذا الإصدار:</p>
+      <ul id="postUpdateNotes" class="changelog-list"></ul>
+      <div class="actions">
+        <button type="button" id="closePostUpdateBtn">حسنًا</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const APP_VERSION = '1.0.1';
+      const BUILD_STAMP = '2026-12-30';
+      const DEFAULT_URGENCY = '';
+      const UPDATE_CONFIG = {
+        manifestUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/latest.json',
+        latestApkUrl: 'https://github.com/belal-shuja/family-requests/releases/latest/download/family-requests-latest.apk',
+        releaseNotes: {
+          '1.0.1': [
+            'إضافة إشعارات الجهاز المحلية للتنبيهات المجدولة وتحديث رقم النسخة أولًا بأول.',
+            'تهيئة البنية التحتية للدفع الفوري (FCM / Push) مع حفظ رمز الجهاز.',
+            'تحسين عرض رقم الإصدار وتاريخ البناء في شاشة الدخول.'
+          ],
+          '1.0.0': [
+            'تثبيت الأولوية الافتراضية على «مهم» وضمان الحفظ دون إعادة اختيار.',
+            'شاشة دخول بصورة واحدة متكاملة وإظهار رقم النسخة.',
+            'فصل الإحصائيات في تبويب مستقل وإبراز قائمة الطلبات.'
+          ]
+        }
+      };
+
+      const SUPABASE_CONFIG = {
+        url: 'https://family-sync-proxy.b-alshuja.workers.dev',
+        anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kdWtjeHJxdWtxbnhmc2J3dm9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0MzE4MzEsImV4cCI6MjExNDAwNzgzMX0.VFHeeqSZtAVVIE5v_-ozYiEgUOvmZKKshQ4RtTPRR1k'
+      };
+
+      const STORAGE_KEYS = {
+        requests: 'family_requests_items_v1',
+        categories: 'family_requests_categories_v1',
+        members: 'family_requests_members_v2',
+        session: 'family_requests_session_v2',
+        biometric: 'family_requests_biometric_v1',
+        lastSeenVersion: 'family_requests_last_seen_version_v1',
+        pushConfig: 'family_requests_push_config_v1',
+        firedReminders: 'family_requests_fired_reminders_v1'
+      };
+
+      const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
+      const DEFAULT_MEMBERS = [
+        { name: 'الأب', pass: '1234', isAdmin: true, active: true },
+        { name: 'الأم', pass: '1234', isAdmin: true, active: true },
+        { name: 'محمد', pass: '1122', isAdmin: false, active: true }
+      ];
+      const URGENCY_LABELS = { normal: 'عادي', important: 'مهم', urgent: 'عاجل' };
+
+      const el = {
+        splashScreen: document.getElementById('splashScreen'),
+        loginScreen: document.getElementById('loginScreen'),
+        loginForm: document.getElementById('loginForm'),
+        loginUserSelect: document.getElementById('loginUserSelect'),
+        loginPassword: document.getElementById('loginPassword'),
+        rememberSession: document.getElementById('rememberSession'),
+        loginVersionBadge: document.getElementById('loginVersionBadge'),
+        biometricLoginBox: document.getElementById('biometricLoginBox'),
+        biometricLoginBtn: document.getElementById('biometricLoginBtn'),
+        biometricUserLabel: document.getElementById('biometricUserLabel'),
+        biometricStatusText: document.getElementById('biometricStatusText'),
+        syncStatusBadge: document.getElementById('syncStatusBadge'),
+        refreshSyncBtn: document.getElementById('refreshSyncBtn'),
+        toggleBiometricBtn: document.getElementById('toggleBiometricBtn'),
+        appShell: document.getElementById('appShell'),
+        userRoleBadge: document.getElementById('userRoleBadge'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        statsTabBtn: document.getElementById('statsTabBtn'),
+        backToRequestsFromStatsBtn: document.getElementById('backToRequestsFromStatsBtn'),
+        manageTabBtn: document.getElementById('manageTabBtn'),
+        goToAddRequestBtn: document.getElementById('goToAddRequestBtn'),
+        backToRequestsBtn: document.getElementById('backToRequestsBtn'),
+        cancelAddRequestBtn: document.getElementById('cancelAddRequestBtn'),
+        statsCard: document.getElementById('statsCard'),
+        assigneeStats: document.getElementById('assigneeStats'),
+        requestForm: document.getElementById('requestForm'),
+        title: document.getElementById('taskTitle'),
+        category: document.getElementById('taskCategory'),
+        urgency: document.getElementById('taskUrgency'),
+        assignee: document.getElementById('taskAssignee'),
+        reminderType: document.getElementById('reminderType'),
+        reminderDateTimeWrap: document.getElementById('reminderDateTimeWrap'),
+        reminderInputLabel: document.getElementById('reminderInputLabel'),
+        reminder: document.getElementById('taskReminder'),
+        reminderTimeOnlyWrap: document.getElementById('reminderTimeOnlyWrap'),
+        reminderTime: document.getElementById('taskReminderTime'),
+        reminderEnabled: document.getElementById('taskReminderEnabled'),
+        filterStatus: document.getElementById('filterStatus'),
+        filterAssignee: document.getElementById('filterAssignee'),
+        requestsList: document.getElementById('requestsList'),
+        newMemberName: document.getElementById('newMemberName'),
+        newMemberPass: document.getElementById('newMemberPass'),
+        isMemberAdmin: document.getElementById('isMemberAdmin'),
+        isMemberActive: document.getElementById('isMemberActive'),
+        addMemberBtn: document.getElementById('addMemberBtn'),
+        membersList: document.getElementById('membersList'),
+        editMemberBox: document.getElementById('editMemberBox'),
+        editingMemberLabel: document.getElementById('editingMemberLabel'),
+        editMemberOriginalName: document.getElementById('editMemberOriginalName'),
+        editMemberName: document.getElementById('editMemberName'),
+        editMemberPass: document.getElementById('editMemberPass'),
+        editMemberAdmin: document.getElementById('editMemberAdmin'),
+        editMemberActive: document.getElementById('editMemberActive'),
+        saveMemberEditBtn: document.getElementById('saveMemberEditBtn'),
+        cancelMemberEditBtn: document.getElementById('cancelMemberEditBtn'),
+        newCategoryInput: document.getElementById('newCategoryInput'),
+        addCategoryBtn: document.getElementById('addCategoryBtn'),
+        categoriesChips: document.getElementById('categoriesChips'),
+        updateModal: document.getElementById('updateModal'),
+        updateModalTitle: document.getElementById('updateModalTitle'),
+        updateModalDesc: document.getElementById('updateModalDesc'),
+        updateProgressBox: document.getElementById('updateProgressBox'),
+        updateProgressFill: document.getElementById('updateProgressFill'),
+        updateProgressText: document.getElementById('updateProgressText'),
+        updateProgressStatus: document.getElementById('updateProgressStatus'),
+        startUpdateBtn: document.getElementById('startUpdateBtn'),
+        dismissUpdateBtn: document.getElementById('dismissUpdateBtn'),
+        postUpdateModal: document.getElementById('postUpdateModal'),
+        postUpdateTitle: document.getElementById('postUpdateTitle'),
+        postUpdateNotes: document.getElementById('postUpdateNotes'),
+        closePostUpdateBtn: document.getElementById('closePostUpdateBtn'),
+        toggleNotificationsBtn: document.getElementById('toggleNotificationsBtn'),
+        enablePushBtn: document.getElementById('enablePushBtn'),
+        testLocalNotifBtn: document.getElementById('testLocalNotifBtn'),
+        pushStatusText: document.getElementById('pushStatusText'),
+        pushTokenPreview: document.getElementById('pushTokenPreview')
+      };
+
+      let currentUser = null;
+      let splashDismissed = false;
+      const cloudEnabled = Boolean(
+        SUPABASE_CONFIG.url &&
+        SUPABASE_CONFIG.anonKey &&
+        !SUPABASE_CONFIG.anonKey.includes('الصق_مفتاح_')
+      );
+
+      function renderLoginVersion() {
+        if (el.loginVersionBadge) el.loginVersionBadge.textContent = `الإصدار v${APP_VERSION}`;
+      }
+
+      function setSyncStatus(text) {
+        if (el.syncStatusBadge) el.syncStatusBadge.textContent = text;
+      }
+
+      async function sbRequest(path, options = {}) {
+        const base = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+        const url = `${base}/rest/v1/${path}`;
+        const method = (options.method || 'GET').toUpperCase();
+        const headers = {
+          apikey: SUPABASE_CONFIG.anonKey,
+          Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+          ...(options.headers || {})
+        };
+
+        if (typeof XMLHttpRequest !== 'undefined') {
+          return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open(method, url, true);
+            xhr.timeout = 15000;
+
+            Object.entries(headers).forEach(([k, v]) => {
+              xhr.setRequestHeader(k, v);
+            });
+
+            xhr.onload = () => {
+              if (xhr.status < 200 || xhr.status >= 300) {
+                reject(new Error(`Supabase ${xhr.status}`));
+                return;
+              }
+              if (xhr.status === 204 || !xhr.responseText) {
+                resolve(null);
+                return;
+              }
+              try {
+                resolve(JSON.parse(xhr.responseText));
+              } catch {
+                resolve(xhr.responseText);
+              }
+            };
+
+            xhr.onerror = () => reject(new Error(`XHR network error (${xhr.status || 0})`));
+            xhr.ontimeout = () => reject(new Error('XHR timeout'));
+            xhr.send(options.body || null);
+          });
+        }
+
+        const res = await fetch(url, { ...options, method, headers });
+        if (!res.ok) throw new Error(`Supabase ${res.status}`);
+        return res.status === 204 ? null : res.json();
+      }
+
+      function readJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch { return fallback; }
+      }
+
+      function writeJSON(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      }
+
+      function resetAddRequestFormDefaults() {
+        if (el.category) el.category.value = '';
+        el.urgency.value = '';
+        el.urgency.dispatchEvent(new Event('change', { bubbles: true }));
+        syncUrgencySelectStyle();
+      }
+
+      function switchTab(tabId) {
+        if ((tabId === 'manageTab' || tabId === 'statsTab') && !currentUser?.isAdmin) tabId = 'requestsTab';
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.getElementById('requestsTab').classList.toggle('hidden', tabId !== 'requestsTab');
+        document.getElementById('statsTab').classList.toggle('hidden', tabId !== 'statsTab');
+        document.getElementById('addRequestTab').classList.toggle('hidden', tabId !== 'addRequestTab');
+        document.getElementById('manageTab').classList.toggle('hidden', tabId !== 'manageTab');
+        if (tabId === 'statsTab') renderAssigneeStats();
+        if (tabId === 'addRequestTab') {
+          resetAddRequestFormDefaults();
+          el.title?.focus();
+        }
+      }
+
+      function getBiometricBinding() { return readJSON(STORAGE_KEYS.biometric, null); }
+      function setBiometricBinding(userName) {
+        writeJSON(STORAGE_KEYS.biometric, { userName, enabled: true, enrolledAt: new Date().toISOString() });
+        syncBiometricUI();
+      }
+      function clearBiometricBinding() { localStorage.removeItem(STORAGE_KEYS.biometric); syncBiometricUI(); }
+      function formatErrorDetail(err) {
+        if (!err) return '';
+        if (typeof err === 'string') return err;
+        return [err.code, err.message].filter(Boolean).join(' - ') || String(err);
+      }
+
+      function collectPluginMethods(obj) {
+        if (!obj) return [];
+        const names = new Set();
+        let cur = obj;
+        for (let i = 0; i < 3 && cur; i += 1) {
+          Object.getOwnPropertyNames(cur).forEach((k) => names.add(k));
+          cur = Object.getPrototypeOf(cur);
+        }
+        return [...names].filter((k) => typeof obj[k] === 'function');
+      }
+
+      async function verifyDeviceBiometric() {
+        const cap = window.Capacitor;
+        const plugins = cap?.Plugins || {};
+        const nativeBio = plugins.BiometricAuthNative || plugins.BiometricAuth || plugins.NativeBiometric;
+        if (!nativeBio) throw new Error('BIOMETRIC_UNAVAILABLE: الإضافة غير مسجلة');
+        if (typeof nativeBio.checkBiometry === 'function') {
+          const info = await nativeBio.checkBiometry();
+          if (info && info.isAvailable === false) throw new Error(info.reason || info.code || 'البصمة غير متاحة');
+        }
+        const opts = { reason: 'تأكيد الدخول السريع إلى Family Requests', cancelTitle: 'إلغاء', allowDeviceCredential: true };
+        if (typeof nativeBio.internalAuthenticate === 'function') { await nativeBio.internalAuthenticate(opts); return true; }
+        if (typeof nativeBio.authenticate === 'function') { await nativeBio.authenticate(opts); return true; }
+        if (typeof nativeBio.verify === 'function') { await nativeBio.verify({ reason: opts.reason }); return true; }
+        throw new Error(`BIOMETRIC_UNAVAILABLE: لا توجد دالة تحقق (${collectPluginMethods(nativeBio).join(', ')})`);
+      }
+
+      function syncBiometricUI() {
+        const binding = getBiometricBinding();
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const validMember = binding?.enabled && members.some((m) => m.name === binding.userName && m.active !== false);
+        if (validMember) {
+          el.biometricLoginBox.classList.remove('hidden');
+          if (el.biometricUserLabel) el.biometricUserLabel.textContent = binding.userName;
+          el.biometricStatusText.textContent = 'مفعّل كقفل محلي سريع بعد أول تسجيل دخول';
+        } else {
+          el.biometricLoginBox.classList.add('hidden');
+          el.biometricStatusText.textContent = '';
+        }
+        if (currentUser) {
+          const isCurrentBound = validMember && binding.userName === currentUser.name;
+          el.toggleBiometricBtn.textContent = isCurrentBound ? 'البصمة: مفعّلة' : 'تفعيل البصمة';
+          el.toggleBiometricBtn.classList.toggle('success', isCurrentBound);
+          el.toggleBiometricBtn.classList.toggle('secondary', !isCurrentBound);
+        }
+      }
+
+      function normalizeUrgency(u) { return ['normal', 'important', 'urgent'].includes(u) ? u : 'important'; }
+      function syncUrgencySelectStyle() {
+        const palette = {
+          normal: { border: '#0284c7', bg: '#e0f2fe', color: '#0369a1' },
+          important: { border: '#d97706', bg: '#fef3c7', color: '#b45309' },
+          urgent: { border: '#dc2626', bg: '#fee2e2', color: '#b91c1c' }
+        };
+        const val = el.urgency.value;
+        if (!val || !palette[val]) {
+          el.urgency.style.borderColor = '#cbd5e1';
+          el.urgency.style.backgroundColor = '#fff';
+          el.urgency.style.color = 'var(--text)';
+          el.urgency.style.fontWeight = '600';
+          return;
+        }
+        const p = palette[val];
+        el.urgency.style.borderColor = p.border;
+        el.urgency.style.backgroundColor = p.bg;
+        el.urgency.style.color = p.color;
+        el.urgency.style.fontWeight = '800';
+      }
+
+      function normalizeMembers(raw) {
+        const source = Array.isArray(raw) && raw.length ? raw : DEFAULT_MEMBERS;
+        return source.map((m) => ({
+          name: m.name,
+          pass: m.pass,
+          isAdmin: Boolean(m.isAdmin ?? m.is_admin),
+          active: m.active === undefined ? true : Boolean(m.active)
+        }));
+      }
+
+      function renderSelectOptions(selectEl, items, selectedValue = '', includeEmpty = false, emptyLabel = 'غير محدد') {
+        if (!selectEl) return;
+        const prev = selectEl.value;
+        selectEl.innerHTML = '';
+        if (includeEmpty) {
+          const opt = document.createElement('option');
+          opt.value = ''; opt.textContent = emptyLabel; selectEl.appendChild(opt);
+        }
+        items.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item; opt.textContent = item; selectEl.appendChild(opt);
+        });
+        const target = selectedValue || prev;
+        if (target && items.includes(target)) selectEl.value = target;
+      }
+
+      function renderChips(container, items, kind) {
+        container.innerHTML = items.length
+          ? items.map((item) => `<span class="chip"><span>${escapeHtml(item)}</span><button type="button" class="remove-btn" data-remove-kind="${kind}" data-remove-value="${escapeHtml(item)}">حذف</button></span>`).join('')
+          : '<span class="hint">لا توجد عناصر.</span>';
+      }
+
+      function renderMembersList() {
+        if (!el.membersList) return;
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        el.membersList.innerHTML = members.map((m) => `
+          <div class="member-row">
+            <div class="member-info">
+              <strong>${escapeHtml(m.name)} ${m.isAdmin ? '<span class="badge-pill badge-admin">مسؤول</span>' : ''} ${!m.active ? '<span class="badge-pill badge-disabled">موقوف</span>' : ''}</strong>
+              <small>كلمة المرور محفوظة • ${m.active ? 'نشط' : 'موقوف'}</small>
+            </div>
+            <div class="actions">
+              <button type="button" class="secondary" data-edit-member="${escapeHtml(m.name)}" style="padding:6px 10px;font-size:0.84rem;">تعديل</button>
+              ${m.name !== currentUser?.name ? `<button type="button" class="danger" data-remove-kind="member" data-remove-value="${escapeHtml(m.name)}" style="padding:6px 10px;font-size:0.84rem;">حذف</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function openMemberEditor(name) {
+        const target = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).find((m) => m.name === name);
+        if (!target) return;
+        el.editMemberOriginalName.value = target.name;
+        el.editingMemberLabel.textContent = target.name;
+        el.editMemberName.value = target.name;
+        el.editMemberPass.value = '';
+        el.editMemberAdmin.checked = target.isAdmin;
+        el.editMemberActive.checked = target.active;
+        el.editMemberBox.classList.remove('hidden');
+      }
+
+      function closeMemberEditor() {
+        el.editMemberBox.classList.add('hidden');
+        el.editMemberOriginalName.value = '';
+        el.editMemberPass.value = '';
+      }
+
+      function applyListsToUI(categories, members) {
+        const memberNames = members.map((m) => m.name);
+        renderSelectOptions(el.loginUserSelect, memberNames, memberNames[0] || '');
+        renderSelectOptions(el.category, categories, '', true, 'اختر الفئة');
+        renderSelectOptions(el.assignee, memberNames, '', true, 'غير محدد');
+        renderSelectOptions(el.filterAssignee, memberNames, '', true, 'كل المسؤولين');
+        renderChips(el.categoriesChips, categories, 'category');
+        renderMembersList();
+        syncBiometricUI();
+      }
+
+      function getRequests() { return readJSON(STORAGE_KEYS.requests, []); }
+      function saveRequests(list) { writeJSON(STORAGE_KEYS.requests, list); }
+
+      async function upsertRequestCloud(req) {
+        if (!cloudEnabled) return;
+        try {
+          await sbRequest('requests?on_conflict=id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify([{
+              id: req.id, title: req.title, category: req.category, urgency: req.urgency,
+              assignee: req.assignee, reminder_type: req.reminderType, reminder_at: req.reminderAt,
+              reminder_time: req.reminderTime, reminder_enabled: req.reminderEnabled, done: req.done,
+              updated_at: new Date().toISOString()
+            }])
+          });
+          setSyncStatus('متصل بالسحابة • محدّث');
+        } catch { setSyncStatus('وضع أوفلاين (سيُعاد المحاولة)'); }
+      }
+
+      async function deleteRequestCloud(id) {
+        if (!cloudEnabled) return;
+        try { await sbRequest(`requests?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch {}
+      }
+
+      async function fetchTableSafe(label, path) {
+        try {
+          return { ok: true, data: await sbRequest(path) };
+        } catch (e) {
+          const causeMsg = e?.cause?.message || e?.cause || '';
+          const detail = [e?.name, e?.message, causeMsg].filter(Boolean).join(' / ');
+          return { ok: false, error: `${label}: ${detail}` };
+        }
+      }
+      
+      async function syncFromCloud() {
+        const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+        const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        applyListsToUI(localCats, localMembers);
+
+        if (!cloudEnabled) {
+          setSyncStatus('محلي فقط (أضف بيانات Supabase للمزامنة)');
+          return;
+        }
+        try {
+          setSyncStatus('جارٍ المزامنة...');
+          const [catsRes, membersRes, reqRes] = await Promise.all([
+            fetchTableSafe('categories', 'categories?select=name&order=name.asc'),
+            fetchTableSafe('family_members', 'family_members?select=name,pass,is_admin,active&order=name.asc'),
+            fetchTableSafe('requests', 'requests?select=*&order=updated_at.desc')
+          ]);
+
+          const failed = [catsRes, membersRes, reqRes].filter((r) => !r.ok);
+          if (failed.length) {
+            setSyncStatus(`أوفلاين (${failed.map((f) => f.error).join(' | ')}) • البيانات المحلية فعّالة`);
+            return;
+          }
+
+          const catsRows = catsRes.data || [];
+          const membersRows = membersRes.data || [];
+          const reqRows = reqRes.data || [];
+        
+          const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
+          const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
+          const reqs = reqRows.map((r) => ({
+            id: r.id, title: r.title, category: r.category || '', urgency: normalizeUrgency(r.urgency),
+            assignee: r.assignee || '', reminderType: r.reminder_type || 'none',
+            reminderAt: r.reminder_at || '', reminderTime: r.reminder_time || '',
+            reminderEnabled: Boolean(r.reminder_enabled), done: Boolean(r.done)
+          }));
+          writeJSON(STORAGE_KEYS.categories, cats);
+          writeJSON(STORAGE_KEYS.members, members);
+          saveRequests(reqs);
+          applyListsToUI(cats, members);
+          renderRequests();
+          setSyncStatus('متصل بالسحابة • محدّث');
+        } catch (err) {
+          const msg = err?.message || String(err);
+          setSyncStatus(`أوفلاين (${msg}) • البيانات المحلية فعّالة`);
+        }
+      }
+
+      function describeReminder(req) {
+        if (!req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return 'بدون تنبيه';
+        if (req.reminderType === 'hourly') return 'كل ساعة';
+        if (req.reminderType === 'daily') return `يوميًا ${req.reminderTime || '--:--'}`;
+        if (req.reminderType === 'weekly') return `أسبوعيًا ${req.reminderAt ? req.reminderAt.replace('T', ' ') : '--'}`;
+        return `مرة واحدة: ${req.reminderAt ? req.reminderAt.replace('T', ' ') : '--'}`;
+      }
+
+      function renderAssigneeStats() {
+        if (!currentUser?.isAdmin) return;
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).map((m) => m.name);
+        const requests = getRequests();
+        const names = [...new Set([...members, ...requests.map((r) => r.assignee).filter(Boolean)])];
+        el.assigneeStats.innerHTML = names.map((name) => {
+          const mine = requests.filter((r) => r.assignee === name);
+          const total = mine.length, done = mine.filter((r) => r.done).length;
+          const rate = total ? Math.round((done / total) * 100) : 0;
+          return `<div class="stat-box" data-stat-assignee="${escapeHtml(name)}"><div class="stat-name">${escapeHtml(name)}</div><div class="stat-nums">الإجمالي: ${total} | مكتمل: ${done}<br>متبقٍ: ${total - done} | الإنجاز: ${rate}%</div><div class="progress-bar"><div class="progress-fill" style="width:${rate}%;"></div></div></div>`;
+        }).join('');
+      }
+
+      function renderRequests() {
+        const statusFilter = el.filterStatus.value;
+        const assigneeFilter = currentUser?.isAdmin ? el.filterAssignee.value : currentUser?.name;
+        const list = getRequests().filter((req) => {
+          if (statusFilter === 'open' && req.done) return false;
+          if (statusFilter === 'done' && !req.done) return false;
+          if (assigneeFilter && req.assignee !== assigneeFilter) return false;
+          return true;
+        });
+        if (!list.length) { el.requestsList.innerHTML = '<p class="hint">لا توجد طلبات.</p>'; renderAssigneeStats(); return; }
+        el.requestsList.innerHTML = list.map((req) => {
+          const prio = normalizeUrgency(req.urgency);
+          return `<div class="task-card prio-${prio} ${req.done ? 'done' : ''}" data-id="${escapeHtml(req.id)}"><div class="task-title">${escapeHtml(req.title)}</div><div class="meta-tags"><span class="prio-badge prio-${prio}">${escapeHtml(URGENCY_LABELS[prio])}</span><span>${escapeHtml(req.category || '-')}</span><span>${escapeHtml(req.assignee || 'غير محدد')}</span><span>${escapeHtml(describeReminder(req))}</span></div><div class="actions"><button type="button" class="success" data-action="toggle" data-id="${escapeHtml(req.id)}">${req.done ? 'إعادة فتح' : 'تم التنفيذ'}</button>${currentUser?.isAdmin ? `<button type="button" class="danger" data-action="delete" data-id="${escapeHtml(req.id)}">حذف</button>` : ''}</div></div>`;
+        }).join('');
+        renderAssigneeStats();
+      }
+
+      function syncReminderFields() {
+        const type = el.reminderType.value;
+        el.reminderDateTimeWrap.classList.add('hidden');
+        el.reminderTimeOnlyWrap.classList.add('hidden');
+        if (type === 'once' || type === 'weekly') {
+          el.reminderInputLabel.textContent = type === 'once' ? 'التاريخ والوقت' : 'بداية التكرار الأسبوعي';
+          el.reminderDateTimeWrap.classList.remove('hidden'); el.reminderEnabled.checked = true;
+        } else if (type === 'daily') {
+          el.reminderTimeOnlyWrap.classList.remove('hidden'); el.reminderEnabled.checked = true;
+        } else { el.reminderEnabled.checked = type === 'hourly'; }
+      }
+
+      function dismissSplash() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        el.splashScreen.classList.add('fade-out');
+        setTimeout(() => el.splashScreen.classList.add('hidden'), 360);
+      }
+
+      function syncAuthUI() {
+        const raw = sessionStorage.getItem(STORAGE_KEYS.session) || localStorage.getItem(STORAGE_KEYS.session);
+        if (!raw) { currentUser = null; el.appShell.classList.add('hidden'); el.loginScreen.classList.remove('hidden'); renderLoginVersion(); syncBiometricUI(); return; }
+        try { currentUser = JSON.parse(raw); } catch { logout(); return; }
+        el.loginScreen.classList.add('hidden'); el.appShell.classList.remove('hidden');
+        el.userRoleBadge.textContent = `${currentUser.name} — ${currentUser.isAdmin ? 'مسؤول نظام' : 'فرد أسرة'}`;
+        if (currentUser.isAdmin) { el.statsTabBtn.classList.remove('hidden'); el.manageTabBtn.classList.remove('hidden'); el.filterAssignee.disabled = false; }
+        else { el.statsTabBtn.classList.add('hidden'); el.manageTabBtn.classList.add('hidden'); el.filterAssignee.value = currentUser.name; el.filterAssignee.disabled = true; }
+        switchTab(document.querySelector('.tab-btn.active')?.dataset.tab || 'requestsTab');
+        syncBiometricUI(); renderMembersList(); renderRequests();
+      }
+
+      function logout() { sessionStorage.removeItem(STORAGE_KEYS.session); localStorage.removeItem(STORAGE_KEYS.session); switchTab('requestsTab'); syncAuthUI(); }
+
+      el.splashScreen.addEventListener('click', dismissSplash);
+      setTimeout(dismissSplash, 1400);
+      el.refreshSyncBtn?.addEventListener('click', syncFromCloud);
+
+      el.loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const found = members.find((m) => m.name === el.loginUserSelect.value);
+        if (!found || found.pass !== el.loginPassword.value) return alert('كلمة المرور غير صحيحة.');
+        if (found.active === false) return alert('هذا الحساب موقوف حاليًا.');
+        const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
+        sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+        if (el.rememberSession.checked) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+        else localStorage.removeItem(STORAGE_KEYS.session);
+        el.loginPassword.value = '';
+        switchTab('requestsTab'); syncAuthUI();
+      });
+
+      el.biometricLoginBtn.addEventListener('click', async () => {
+        const binding = getBiometricBinding();
+        if (!binding?.enabled) return;
+        const found = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).find((m) => m.name === binding.userName);
+        if (!found || found.active === false) { clearBiometricBinding(); return alert('الحساب المرتبط بالبصمة غير متاح.'); }
+        try {
+          await verifyDeviceBiometric();
+          const sessionObj = { name: found.name, isAdmin: Boolean(found.isAdmin) };
+          sessionStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+          if (el.rememberSession.checked) localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(sessionObj));
+          switchTab('requestsTab'); syncAuthUI();
+        } catch (err) { alert(`تعذر الدخول بالبصمة: ${formatErrorDetail(err)}`); }
+      });
+
+      el.toggleBiometricBtn.addEventListener('click', async () => {
+        if (!currentUser) return;
+        const binding = getBiometricBinding();
+        if (binding?.enabled && binding.userName === currentUser.name) { clearBiometricBinding(); return alert('تم إيقاف البصمة.'); }
+        try { await verifyDeviceBiometric(); setBiometricBinding(currentUser.name); alert('تم تفعيل البصمة.'); }
+        catch (err) { alert(`تعذر تفعيل البصمة: ${formatErrorDetail(err)}`); }
+      });
+
+      el.logoutBtn.addEventListener('click', logout);
+      document.getElementById('exitAppBtn')?.addEventListener('click', async () => {
+        try {
+          const capApp = window.Capacitor?.Plugins?.App;
+          if (capApp && typeof capApp.exitApp === 'function') {
+            await capApp.exitApp();
+            return;
+          }
+        } catch {}
+        try {
+          if (window.AndroidInterface && typeof window.AndroidInterface.exitApp === 'function') {
+            window.AndroidInterface.exitApp();
+            return;
+          }
+        } catch {}
+        try { window.open('', '_self'); window.close(); } catch {}
+        alert('يمكنك إغلاق التطبيق من زر الرجوع أو شاشة التطبيقات المفتوحة.');
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      el.goToAddRequestBtn?.addEventListener('click', () => switchTab('addRequestTab'));
+      el.backToRequestsFromStatsBtn?.addEventListener('click', () => switchTab('requestsTab'));
+      el.backToRequestsBtn?.addEventListener('click', () => switchTab('requestsTab'));
+      el.cancelAddRequestBtn?.addEventListener('click', () => switchTab('requestsTab'));
+
+      el.addCategoryBtn.addEventListener('click', async () => {
+        const val = el.newCategoryInput.value.trim();
+        if (!val) return;
+        const list = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
+        if (!list.includes(val)) list.push(val);
+        writeJSON(STORAGE_KEYS.categories, list);
+        el.newCategoryInput.value = '';
+        applyListsToUI(list, normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)));
+        if (cloudEnabled) { try { await sbRequest('categories?on_conflict=name', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ name: val }]) }); } catch {} }
+      });
+
+      el.addMemberBtn.addEventListener('click', async () => {
+        if (!currentUser?.isAdmin) return;
+        const name = el.newMemberName.value.trim(), pass = el.newMemberPass.value;
+        if (!name || !pass) return;
+        const member = { name, pass, isAdmin: Boolean(el.isMemberAdmin.checked), active: Boolean(el.isMemberActive.checked) };
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const idx = members.findIndex((m) => m.name === name);
+        if (idx >= 0) members[idx] = member; else members.push(member);
+        writeJSON(STORAGE_KEYS.members, members);
+        el.newMemberName.value = ''; el.newMemberPass.value = ''; el.isMemberAdmin.checked = false; el.isMemberActive.checked = true;
+        applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), members);
+        renderAssigneeStats();
+        if (cloudEnabled) { try { await sbRequest('family_members?on_conflict=name', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify([{ name: member.name, pass: member.pass, is_admin: member.isAdmin, active: member.active }]) }); } catch {} }
+      });
+
+      el.saveMemberEditBtn.addEventListener('click', async () => {
+        if (!currentUser?.isAdmin) return;
+        const oldName = el.editMemberOriginalName.value, newName = el.editMemberName.value.trim();
+        if (!newName) return alert('يرجى إدخال اسم الفرد.');
+        const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
+        const idx = members.findIndex((m) => m.name === oldName);
+        if (idx < 0) return;
+        const updated = {
+          name: newName,
+          pass: el.editMemberPass.value || members[idx].pass,
+          isAdmin: Boolean(el.editMemberAdmin.checked),
+          active: Boolean(el.editMemberActive.checked)
+        };
+        members[idx] = updated;
+        writeJSON(STORAGE_KEYS.members, members);
+        closeMemberEditor();
+        applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), members);
+        renderRequests();
+        if (cloudEnabled) {
+          try {
+            await sbRequest('family_members?on_conflict=name', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+              body: JSON.stringify([{ name: updated.name, pass: updated.pass, is_admin: updated.isAdmin, active: updated.active }])
+            });
+          } catch {}
+        }
+      });
+
+      el.cancelMemberEditBtn.addEventListener('click', closeMemberEditor);
+
+      document.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('button[data-edit-member]');
+        if (editBtn && currentUser?.isAdmin) return openMemberEditor(editBtn.dataset.editMember);
+        const statBox = e.target.closest('[data-stat-assignee]');
+        if (statBox && currentUser?.isAdmin) { el.filterAssignee.value = statBox.dataset.statAssignee; renderRequests(); switchTab('requestsTab'); return; }
+        const removeBtn = e.target.closest('button[data-remove-kind]');
+        if (removeBtn && currentUser?.isAdmin) {
+          const { removeKind, removeValue } = removeBtn.dataset;
+          if (removeKind === 'category') {
+            const cats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).filter((x) => x !== removeValue);
+            writeJSON(STORAGE_KEYS.categories, cats);
+            if (cloudEnabled) { try { await sbRequest(`categories?name=eq.${encodeURIComponent(removeValue)}`, { method: 'DELETE' }); } catch {} }
+          } else if (removeKind === 'member' && removeValue !== currentUser.name) {
+            const members = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).filter((m) => m.name !== removeValue);
+            writeJSON(STORAGE_KEYS.members, members);
+            if (cloudEnabled) { try { await sbRequest(`family_members?name=eq.${encodeURIComponent(removeValue)}`, { method: 'DELETE' }); } catch {} }
+          }
+          applyListsToUI(readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES), normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)));
+          return;
+        }
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+        const { action, id } = actionBtn.dataset;
+        const list = getRequests();
+        if (action === 'toggle') {
+          const item = list.find((r) => r.id === id);
+          if (item) { item.done = !item.done; saveRequests(list); renderRequests(); await upsertRequestCloud(item); }
+        } else if (action === 'delete' && currentUser?.isAdmin) {
+          saveRequests(list.filter((r) => r.id !== id)); renderRequests(); await deleteRequestCloud(id);
+        }
+      });
+
+      el.urgency.addEventListener('change', syncUrgencySelectStyle);
+      el.reminderType.addEventListener('change', syncReminderFields);
+
+      el.requestForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = el.title.value.trim();
+        if (!title) return;
+        const reminderType = el.reminderType.value;
+        if (!el.category.value) return alert('يرجى اختيار الفئة.');
+        if (!el.urgency.value) return alert('يرجى اختيار الأولوية.');
+        const chosenUrgency = normalizeUrgency(el.urgency.value);
+        const req = {
+          id: String(Date.now()), title, category: el.category.value || '',
+          urgency: chosenUrgency, assignee: el.assignee.value || '',
+          reminderType, reminderAt: el.reminder.value || '', reminderTime: el.reminderTime.value || '',
+          reminderEnabled: Boolean(el.reminderEnabled.checked) && reminderType !== 'none', done: false
+        };
+        const list = getRequests();
+        list.unshift(req);
+        saveRequests(list);
+        el.title.value = ''; resetAddRequestFormDefaults();
+        el.reminder.value = ''; el.reminderTime.value = ''; el.reminderType.value = 'none'; syncReminderFields();
+        renderRequests();
+        switchTab('requestsTab');
+        await upsertRequestCloud(req);
+      });
+
+      el.filterStatus.addEventListener('change', renderRequests);
+      el.filterAssignee.addEventListener('change', renderRequests);
+
+      let pendingUpdateInfo = {
+        version: APP_VERSION,
+        apkUrl: UPDATE_CONFIG.latestApkUrl,
+        notes: UPDATE_CONFIG.releaseNotes[APP_VERSION] || []
+      };
+
+      function compareVersions(a, b) {
+        const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+        const len = Math.max(pa.length, pb.length);
+        for (let i = 0; i < len; i += 1) {
+          const da = pa[i] || 0;
+          const db = pb[i] || 0;
+          if (da !== db) return da > db ? 1 : -1;
+        }
+        return 0;
+      }
+
+      function showPostUpdateSummaryIfNeeded() {
+        const seen = localStorage.getItem(STORAGE_KEYS.lastSeenVersion);
+        if (!seen) {
+          localStorage.setItem(STORAGE_KEYS.lastSeenVersion, APP_VERSION);
+          return;
+        }
+        if (compareVersions(APP_VERSION, seen) > 0) {
+          const notes = UPDATE_CONFIG.releaseNotes[APP_VERSION] || [
+            'تحسينات في الأداء واستقرار واجهة التطبيق.'
+          ];
+          el.postUpdateTitle.textContent = `تم التحديث إلى الإصدار v${APP_VERSION}`;
+          el.postUpdateNotes.innerHTML = notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+          el.postUpdateModal?.classList.remove('hidden');
+          localStorage.setItem(STORAGE_KEYS.lastSeenVersion, APP_VERSION);
+        }
+      }
+
+      function setUpdateProgress(pct, statusText) {
+        const safe = Math.max(0, Math.min(100, Math.round(pct)));
+        if (el.updateProgressFill) el.updateProgressFill.style.width = `${safe}%`;
+        if (el.updateProgressText) el.updateProgressText.textContent = `${safe}%`;
+        if (el.updateProgressStatus && statusText) el.updateProgressStatus.textContent = statusText;
+      }
+
+      function openUpdatePrompt(info) {
+        pendingUpdateInfo = { ...pendingUpdateInfo, ...(info || {}) };
+        el.updateModalTitle.textContent = `يتوفر تحديث جديد (v${pendingUpdateInfo.version})`;
+        el.updateModalDesc.textContent = 'سيتم التنزيل من الرابط الثابت للأحدث دون الحاجة لرابط متغير.';
+        el.updateProgressBox?.classList.add('hidden');
+        setUpdateProgress(0, 'جاهز للتنزيل');
+        el.startUpdateBtn.disabled = false;
+        el.updateModal?.classList.remove('hidden');
+      }
+
+      function downloadUpdateWithProgress() {
+        const targetUrl = pendingUpdateInfo.apkUrl || UPDATE_CONFIG.latestApkUrl;
+        el.updateProgressBox?.classList.remove('hidden');
+        el.startUpdateBtn.disabled = true;
+        setUpdateProgress(5, 'جارٍ الاتصال بالرابط الثابت...');
+
+        if (typeof XMLHttpRequest !== 'undefined') {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', targetUrl, true);
+          xhr.responseType = 'blob';
+          xhr.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              setUpdateProgress((ev.loaded / ev.total) * 100, 'جارٍ تنزيل ملف التحديث...');
+            } else {
+              setUpdateProgress(45, 'جارٍ التنزيل...');
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300 && xhr.response) {
+              setUpdateProgress(100, 'اكتمل التنزيل');
+              const blobUrl = URL.createObjectURL(xhr.response);
+              const a = document.createElement('a');
+              a.href = blobUrl;
+              a.download = 'family-requests-latest.apk';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+            } else {
+              setUpdateProgress(100, 'فتح الرابط المباشر للتنزيل...');
+              window.open(targetUrl, '_blank', 'noopener');
+            }
+            el.startUpdateBtn.disabled = false;
+          };
+          xhr.onerror = () => {
+            setUpdateProgress(100, 'تعذر التتبع المباشر — تم فتح الرابط الثابت');
+            window.open(targetUrl, '_blank', 'noopener');
+            el.startUpdateBtn.disabled = false;
+          };
+          xhr.send();
+        } else {
+          window.open(targetUrl, '_blank', 'noopener');
+          el.startUpdateBtn.disabled = false;
+        }
+      }
+
+      async function checkForAppUpdate() {
+        if (!UPDATE_CONFIG.manifestUrl) return;
+        try {
+          const res = await fetch(`${UPDATE_CONFIG.manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.version && compareVersions(data.version, APP_VERSION) > 0) {
+            openUpdatePrompt({
+              version: data.version,
+              apkUrl: data.apkUrl || UPDATE_CONFIG.latestApkUrl,
+              notes: Array.isArray(data.notes) ? data.notes : pendingUpdateInfo.notes
+            });
+          }
+        } catch {}
+      }
+
+      el.startUpdateBtn?.addEventListener('click', downloadUpdateWithProgress);
+      el.dismissUpdateBtn?.addEventListener('click', () => el.updateModal?.classList.add('hidden'));
+      el.closePostUpdateBtn?.addEventListener('click', () => el.postUpdateModal?.classList.add('hidden'));
+
+      (() => {
+        const img = document.getElementById('loginBgImg');
+        if (!img) return;
+        const candidates = (img.dataset.candidates || '').split(',').map((s) => s.trim()).filter(Boolean);
+        let idx = 0;
+        const tryNext = () => {
+          if (idx >= candidates.length) {
+            img.style.display = 'none';
+            return;
+          }
+          img.src = candidates[idx++];
+        };
+        img.addEventListener('error', tryNext);
+      })();
+
+
+      // --- Batch 4: Device Notifications, Reminder Scheduler & Push Readiness ---
+      function getPushConfig() {
+        return readJSON(STORAGE_KEYS.pushConfig, { enabled: false, token: '', provider: 'web-push/capacitor-ready' });
+      }
+
+      function savePushConfig(cfg) {
+        writeJSON(STORAGE_KEYS.pushConfig, cfg);
+        syncPushUI();
+      }
+
+      function syncPushUI() {
+        const cfg = getPushConfig();
+        const webPerm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+        const hasCapLocal = Boolean(window.Capacitor?.Plugins?.LocalNotifications);
+        const hasCapPush = Boolean(window.Capacitor?.Plugins?.PushNotifications);
+        const isOn = Boolean(cfg.enabled) && (webPerm === 'granted' || hasCapLocal || hasCapPush || Boolean(cfg.token));
+        if (el.toggleNotificationsBtn) {
+          el.toggleNotificationsBtn.textContent = isOn ? 'الإشعارات: مفعّلة' : 'الإشعارات: متوقفة';
+          el.toggleNotificationsBtn.classList.toggle('success', isOn);
+          el.toggleNotificationsBtn.classList.toggle('secondary', !isOn);
+        }
+        if (el.pushStatusText) {
+          el.pushStatusText.textContent = `حالة الدفع الفوري: ${isOn ? 'مفعّل وجاهز' : 'متوقف'} (إذن المتصفح/الجهاز: ${webPerm})`;
+        }
+        if (el.pushTokenPreview) {
+          el.pushTokenPreview.value = cfg.token || '';
+          el.pushTokenPreview.placeholder = cfg.enabled ? 'بانتظار استلام رمز FCM الحقيقي من الجهاز...' : 'سيظهر هنا بعد تفعيل الدفع الفوري';
+        }
+      }
+
+      async function ensureLocalNotificationPermission(requestIfNeeded = false) {
+        try {
+          const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
+          if (capNotif) {
+            if (typeof capNotif.checkPermissions === 'function') {
+              const cur = await capNotif.checkPermissions();
+              if (cur?.display === 'granted') return true;
+            }
+            if (requestIfNeeded && typeof capNotif.requestPermissions === 'function') {
+              const req = await capNotif.requestPermissions();
+              if (req?.display === 'granted' || req?.display === 'prompt') return true;
+            }
+          }
+        } catch {}
+        if (typeof Notification !== 'undefined') {
+          if (Notification.permission === 'granted') return true;
+          if (requestIfNeeded) {
+            try {
+              const p = await Notification.requestPermission();
+              return p === 'granted';
+            } catch {}
+          }
+        }
+        return false;
+      }
+
+      async function sendDeviceNotification(title, body, tag = 'family-req') {
+        try {
+          const capNotif = window.Capacitor?.Plugins?.LocalNotifications;
+          if (capNotif && typeof capNotif.schedule === 'function') {
+            await ensureLocalNotificationPermission(true);
+            await capNotif.schedule({
+              notifications: [{
+                title,
+                body,
+                id: Math.floor(Math.random() * 2000000000) + 1,
+                schedule: { at: new Date(Date.now() + 500) }
+              }]
+            });
+            return true;
+          }
+        } catch {}
+
+        if (typeof Notification !== 'undefined') {
+          try {
+            if (Notification.permission === 'default') {
+              await Notification.requestPermission();
+            }
+            if (Notification.permission === 'granted') {
+              new Notification(title, { body, tag, dir: 'rtl' });
+              return true;
+            }
+          } catch {}
+        }
+        return false;
+      }
+
+      function bindCapacitorPushListeners() {
+        const capPush = window.Capacitor?.Plugins?.PushNotifications;
+        if (!capPush || typeof capPush.addListener !== 'function' || window.__familyPushBound) return;
+        window.__familyPushBound = true;
+
+        capPush.addListener('registration', async (tokenObj) => {
+          const realToken = tokenObj?.value || '';
+          if (!realToken) return;
+          const prev = getPushConfig();
+          savePushConfig({ ...prev, enabled: true, token: realToken, provider: 'fcm-capacitor', updatedAt: new Date().toISOString() });
+          await registerPushTokenCloud(realToken);
+        });
+
+        capPush.addListener('registrationError', (err) => {
+          const prev = getPushConfig();
+          savePushConfig({ ...prev, enabled: false, lastError: formatErrorDetail(err), updatedAt: new Date().toISOString() });
+        });
+
+        capPush.addListener('pushNotificationReceived', (notif) => {
+          const title = notif?.title || 'Family Requests';
+          const body = notif?.body || 'وصلك تنبيه جديد.';
+          sendDeviceNotification(title, body, notif?.id || 'push-recv');
+        });
+      }
+
+      async function registerPushTokenCloud(token) {
+        if (!cloudEnabled || !token) return;
+        try {
+          const owner = currentUser?.name || 'unknown';
+          await sbRequest('push_tokens?on_conflict=token', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: JSON.stringify([{
+              token,
+              member_name: owner,
+              app_version: APP_VERSION,
+              platform: window.Capacitor?.getPlatform?.() || 'web',
+              updated_at: new Date().toISOString()
+            }])
+          });
+        } catch {}
+      }
+
+      async function enablePushAndNotifications() {
+        bindCapacitorPushListeners();
+        let granted = false;
+        let nativePushUsed = false;
+        let localGranted = false;
+
+        try {
+          const capPush = window.Capacitor?.Plugins?.PushNotifications;
+          if (capPush && typeof capPush.requestPermissions === 'function') {
+            nativePushUsed = true;
+            const perm = await capPush.requestPermissions();
+            if (perm?.receive === 'granted') {
+              granted = true;
+              if (typeof capPush.register === 'function') {
+                await capPush.register();
+              }
+            }
+          }
+        } catch {}
+
+        localGranted = await ensureLocalNotificationPermission(true);
+        const effectiveGranted = granted || localGranted;
+
+        const existing = getPushConfig();
+        savePushConfig({
+          enabled: effectiveGranted,
+          token: existing.token || '',
+          provider: nativePushUsed ? 'fcm-capacitor' : 'local-notifications',
+          updatedAt: new Date().toISOString()
+        });
+
+        if (effectiveGranted) {
+          if (existing.token) await registerPushTokenCloud(existing.token);
+          await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
+          alert(
+            nativePushUsed && granted
+              ? 'تم تفعيل الدفع الفوري والإشعارات؛ سيظهر رمز الجهاز فور استلامه من FCM.'
+              : 'تم تفعيل إشعارات الجهاز المحلية بنجاح.'
+          );
+        } else {
+          savePushConfig({
+            enabled: true,
+            token: existing.token || '',
+            provider: 'in-app-fallback',
+            updatedAt: new Date().toISOString()
+          });
+          alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام في أندرويد 13+ فعّل POST_NOTIFICATIONS من إعدادات التطبيق.');
+        }
+      }
+
+      function checkDueReminders() {
+        const cfg = getPushConfig();
+        if (!cfg.enabled) return;
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const fired = readJSON(STORAGE_KEYS.firedReminders, {});
+        let changed = false;
+
+        getRequests().forEach((req) => {
+          if (req.done || !req.reminderEnabled || !req.reminderType || req.reminderType === 'none') return;
+          let dueKey = '';
+          if (req.reminderType === 'daily' && req.reminderTime === hhmm) {
+            dueKey = `${req.id}:daily:${now.toISOString().slice(0, 10)}:${hhmm}`;
+          } else if (req.reminderType === 'hourly' && now.getMinutes() === 0) {
+            dueKey = `${req.id}:hourly:${now.toISOString().slice(0, 13)}`;
+          } else if ((req.reminderType === 'once' || req.reminderType === 'weekly') && req.reminderAt) {
+            const target = new Date(req.reminderAt);
+            if (!Number.isNaN(target.getTime()) && now >= target) {
+              dueKey = `${req.id}:${req.reminderType}:${req.reminderAt}`;
+            }
+          }
+          if (dueKey && !fired[dueKey]) {
+            fired[dueKey] = Date.now();
+            changed = true;
+            sendDeviceNotification(`تذكير طلب: ${req.title}`, `الفئة: ${req.category || '-'} • المسؤول: ${req.assignee || 'غير محدد'}`, dueKey);
+          }
+        });
+
+        if (changed) writeJSON(STORAGE_KEYS.firedReminders, fired);
+      }
+
+      el.toggleNotificationsBtn?.addEventListener('click', async () => {
+        const cfg = getPushConfig();
+        if (cfg.enabled) {
+          savePushConfig({ ...cfg, enabled: false });
+        } else {
+          await enablePushAndNotifications();
+        }
+      });
+      el.enablePushBtn?.addEventListener('click', enablePushAndNotifications);
+      el.testLocalNotifBtn?.addEventListener('click', async () => {
+        const ok = await sendDeviceNotification('اختبار تنبيه — Family Requests', `الإصدار v${APP_VERSION} • الإشعارات المحلية تعمل.`, 'test-notif');
+        if (!ok) {
+          alert(`تنبيه داخل التطبيق (الإصدار v${APP_VERSION}): الإشعارات المحلية تعمل، لكن إذن نظام الجهاز غير ممنوح بعد.`);
+        }
+      });
+      syncPushUI();
+      setInterval(checkDueReminders, 30000);
+
+      renderLoginVersion();
+      showPostUpdateSummaryIfNeeded();
+      syncFromCloud();
+      resetAddRequestFormDefaults();
+      syncReminderFields();
+      syncAuthUI();
+      checkForAppUpdate();
+    })();
+  </script>
+</body>
+</html>
