@@ -380,7 +380,7 @@
         إغلاق التطبيق
       </button>
 
-      <div id="loginVersionBadge" class="login-version">الإصدار v1.0.1</div>
+      <div id="loginVersionBadge" class="login-version">الإصدار v1.0.2</div>
     </form>
   </section>
 
@@ -625,8 +625,13 @@
       const UPDATE_CONFIG = {
         manifestUrl: 'https://github.com/Apps-BA/family-requests/releases/latest/download/latest.json',
         latestApkUrl: 'https://github.com/Apps-BA/family-requests/releases/latest/download/family-requests-latest.apk',
-        autoDownloadOnOpen: true,
+        latestBundleUrl: 'https://github.com/Apps-BA/family-requests/releases/latest/download/web-bundle.zip',
+        autoDownloadOnOpen: false,
         releaseNotes: {
+          '1.0.6': [
+            'تغليف حزمة الويب web-bundle.zip وربطها في latest.json مع التحقق من SHA-256.',
+            'إضافة طبقة تحقق وتجهيز للتحديثات داخل التطبيق مع حفظ نسخة احتياطية آمنة.'
+          ],
           '1.0.1': [
             'إضافة إشعارات الجهاز المحلية للتنبيهات المجدولة وتحديث رقم النسخة أولًا بأول.',
             'تهيئة البنية التحتية للدفع الفوري (FCM / Push) مع حفظ رمز الجهاز.',
@@ -653,7 +658,9 @@
         biometric: 'family_requests_biometric_v1',
         lastSeenVersion: 'family_requests_last_seen_version_v1',
         pushConfig: 'family_requests_push_config_v1',
-        firedReminders: 'family_requests_fired_reminders_v1'
+        firedReminders: 'family_requests_fired_reminders_v1',
+        otaVerifiedManifest: 'ota_last_verified_manifest',
+        otaBackups: 'ota_bundle_backups_v1'
       };
 
       const DEFAULT_CATEGORIES = ['تموين', 'صيانة', 'دراسة', 'صيدلية', 'مستلزمات'];
@@ -726,6 +733,7 @@
         updateModal: document.getElementById('updateModal'),
         updateModalTitle: document.getElementById('updateModalTitle'),
         updateModalDesc: document.getElementById('updateModalDesc'),
+        updateErrorHint: document.getElementById('updateErrorHint'),
         updateProgressBox: document.getElementById('updateProgressBox'),
         updateProgressFill: document.getElementById('updateProgressFill'),
         updateProgressText: document.getElementById('updateProgressText'),
@@ -757,6 +765,17 @@
 
       function setSyncStatus(text) {
         if (el.syncStatusBadge) el.syncStatusBadge.textContent = text;
+      }
+
+      function setUpdateError(msg = '') {
+        if (!el.updateErrorHint) return;
+        if (!msg) {
+          el.updateErrorHint.textContent = '';
+          el.updateErrorHint.classList.add('hidden');
+          return;
+        }
+        el.updateErrorHint.textContent = msg;
+        el.updateErrorHint.classList.remove('hidden');
       }
 
       async function sbRequest(path, options = {}) {
@@ -1342,6 +1361,9 @@
       let pendingUpdateInfo = {
         version: APP_VERSION,
         apkUrl: UPDATE_CONFIG.latestApkUrl,
+        bundleUrl: UPDATE_CONFIG.latestBundleUrl,
+        bundleSha256: '',
+        verifiedBundleBuffer: null,
         notes: UPDATE_CONFIG.releaseNotes[APP_VERSION] || []
       };
 
@@ -1381,23 +1403,121 @@
         if (el.updateProgressStatus && statusText) el.updateProgressStatus.textContent = statusText;
       }
 
+      async function sha256Hex(arrayBuffer) {
+        if (!crypto?.subtle?.digest) {
+          throw new Error('SHA-256 غير مدعوم في بيئة WebView الحالية');
+        }
+        const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+        return Array.from(new Uint8Array(hashBuffer))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      function saveBackupSnapshot(manifest) {
+        const backups = readJSON(STORAGE_KEYS.otaBackups, []);
+        backups.unshift({
+          fromVersion: APP_VERSION,
+          targetVersion: manifest.version,
+          savedAt: new Date().toISOString(),
+          requestsCount: getRequests().length,
+          categoriesCount: readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES).length,
+          membersCount: normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS)).length
+        });
+        writeJSON(STORAGE_KEYS.otaBackups, backups.slice(0, 5));
+      }
+
+      function fetchBinaryWithProgress(url, onProgress) {
+        const bustedUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        if (typeof XMLHttpRequest !== 'undefined') {
+          return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', bustedUrl, true);
+            xhr.responseType = 'arraybuffer';
+            xhr.timeout = 30000;
+            xhr.onprogress = (ev) => {
+              if (typeof onProgress === 'function') {
+                if (ev.lengthComputable && ev.total > 0) {
+                  onProgress((ev.loaded / ev.total) * 100, 'جارٍ تنزيل الحزمة...');
+                } else {
+                  onProgress(45, 'جارٍ تنزيل الحزمة...');
+                }
+              }
+            };
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+              else reject(new Error(`Bundle HTTP ${xhr.status}`));
+            };
+            xhr.onerror = () => reject(new Error(`Bundle XHR error (${xhr.status || 0})`));
+            xhr.ontimeout = () => reject(new Error('Bundle XHR timeout'));
+            xhr.send();
+          });
+        }
+        return fetch(bustedUrl, { cache: 'no-store' }).then((res) => {
+          if (!res.ok) throw new Error(`Bundle HTTP ${res.status}`);
+          return res.arrayBuffer();
+        });
+      }
+
+      async function verifyAndStageBundle(manifest) {
+        if (!manifest?.bundleUrl || !manifest?.bundleSha256) {
+          return { ok: false, reason: 'missing-bundle-metadata' };
+        }
+        saveBackupSnapshot(manifest);
+        const buffer = await fetchBinaryWithProgress(manifest.bundleUrl, setUpdateProgress);
+        const actualHash = await sha256Hex(buffer);
+        const expectedHash = String(manifest.bundleSha256).trim().toLowerCase();
+        if (actualHash.toLowerCase() !== expectedHash) {
+          throw new Error('فشل التحقق من سلامة الحزمة (SHA-256 غير مطابق)');
+        }
+        writeJSON(STORAGE_KEYS.otaVerifiedManifest, {
+          version: manifest.version,
+          bundleUrl: manifest.bundleUrl,
+          sha256: actualHash,
+          verifiedAt: new Date().toISOString()
+        });
+        return { ok: true, buffer, sha256: actualHash };
+      }
+
+      async function tryApplyNativeLiveUpdate(manifest) {
+        const plugins = window.Capacitor?.Plugins || {};
+        const updater = plugins.CapacitorUpdater || plugins.LiveUpdate;
+        if (!updater || !manifest?.bundleUrl) return false;
+        try {
+          if (typeof updater.download === 'function' && typeof updater.set === 'function') {
+            const downloaded = await updater.download({
+              url: manifest.bundleUrl,
+              version: manifest.version,
+              checksum: manifest.bundleSha256 || undefined
+            });
+            const bundleId = downloaded?.id || downloaded?.bundleId || manifest.version;
+            await updater.set({ id: bundleId });
+            if (typeof updater.reload === 'function') await updater.reload();
+            return true;
+          }
+        } catch (err) {
+          setUpdateError(`تعذر تطبيق التحديث السريع أصليًا: ${formatErrorDetail(err)} — سيتم الرجوع لتنزيل APK.`);
+        }
+        return false;
+      }
+
       function openUpdatePrompt(info) {
         pendingUpdateInfo = { ...pendingUpdateInfo, ...(info || {}) };
+        setUpdateError('');
         el.updateModalTitle.textContent = `يتوفر تحديث جديد (v${pendingUpdateInfo.version})`;
-        el.updateModalDesc.textContent = 'سيتم التنزيل من الرابط الثابت للأحدث دون الحاجة لرابط متغير.';
+        el.updateModalDesc.textContent = pendingUpdateInfo.bundleUrl && pendingUpdateInfo.bundleSha256
+          ? 'تتوفر حزمة ويب موثقة بـ SHA-256 مع إبقاء APK كمسار احتياطي.'
+          : 'سيتم التنزيل من الرابط الثابت للأحدث دون الحاجة لرابط متغير.';
         el.updateProgressBox?.classList.add('hidden');
         setUpdateProgress(0, 'جاهز للتنزيل');
         el.startUpdateBtn.disabled = false;
         el.updateModal?.classList.remove('hidden');
       }
 
-      function downloadUpdateWithProgress() {
+      function downloadApkFallback() {
         const targetUrl = `${pendingUpdateInfo.apkUrl || UPDATE_CONFIG.latestApkUrl}?t=${Date.now()}`;
-        const errHint = document.getElementById('updateErrorHint');
-        if (errHint) { errHint.textContent = ''; errHint.classList.add('hidden'); }
         el.updateProgressBox?.classList.remove('hidden');
         el.startUpdateBtn.disabled = true;
-        setUpdateProgress(5, 'جارٍ الاتصال بالرابط الثابت...');
+        setUpdateProgress(5, 'جارٍ الاتصال برابط APK الثابت...');
 
         if (typeof XMLHttpRequest !== 'undefined') {
           const xhr = new XMLHttpRequest();
@@ -1439,6 +1559,37 @@
         }
       }
 
+      async function downloadUpdateWithProgress() {
+        setUpdateError('');
+        el.updateProgressBox?.classList.remove('hidden');
+        el.startUpdateBtn.disabled = true;
+
+        try {
+          if (pendingUpdateInfo.bundleUrl && pendingUpdateInfo.bundleSha256) {
+            setUpdateProgress(10, 'جارٍ التحقق من حزمة web-bundle.zip...');
+            const verified = await verifyAndStageBundle(pendingUpdateInfo);
+            if (verified.ok) {
+              pendingUpdateInfo.verifiedBundleBuffer = verified.buffer;
+              setUpdateProgress(85, 'تم التحقق من SHA-256 وحفظ النسخة الاحتياطية');
+              const appliedNatively = await tryApplyNativeLiveUpdate(pendingUpdateInfo);
+              if (appliedNatively) {
+                setUpdateProgress(100, 'تم تطبيق الحزمة وإعادة التحميل');
+                return;
+              }
+              setUpdateError('تم التحقق من الحزمة بنجاح، لكن جهازك لا يملك إضافة OTA أصلية؛ تم تجهيز APK كبديل آمن.');
+            }
+          }
+        } catch (err) {
+          const msg = formatErrorDetail(err);
+          console.warn('Bundle verification failed:', msg);
+          setUpdateError(`${msg} — تم إيقاف تطبيق الحزمة والرجوع إلى APK.`);
+          el.startUpdateBtn.disabled = false;
+          return;
+        }
+
+        downloadApkFallback();
+      }
+
       async function fetchManifestText(manifestUrl) {
         const bustedUrl = `${manifestUrl}${manifestUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
         try {
@@ -1471,24 +1622,22 @@
             openUpdatePrompt({
               version: data.version,
               apkUrl: data.apkUrl || UPDATE_CONFIG.latestApkUrl,
+              bundleUrl: data.bundleUrl || UPDATE_CONFIG.latestBundleUrl,
+              bundleSha256: data.bundleSha256 || '',
               notes: Array.isArray(data.notes) ? data.notes : pendingUpdateInfo.notes
             });
             if (UPDATE_CONFIG.autoDownloadOnOpen) {
               const sessionKey = `auto_dl_${data.version}`;
               if (!sessionStorage.getItem(sessionKey)) {
                 sessionStorage.setItem(sessionKey, '1');
-                downloadUpdateWithProgress();
+                await downloadUpdateWithProgress();
               }
             }
           }
         } catch (err) {
           const msg = err?.message || String(err);
           console.warn('Update check failed:', msg);
-          const errHint = document.getElementById('updateErrorHint');
-          if (errHint) {
-            errHint.textContent = `تعذر التحقق من التحديث: ${msg}`;
-            errHint.classList.remove('hidden');
-          }
+          setUpdateError(`تعذر التحقق من التحديث: ${msg}`);
         }
       }
 
