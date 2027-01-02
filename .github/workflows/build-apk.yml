@@ -233,14 +233,12 @@ jobs:
           EOF
 
       - name: Publish to GitHub Release
-        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
-        uses: softprops/action-gh-release@v2
-        env:
-          APP_VER: ${{ steps.ver.outputs.version }}
-        with:
-          tag_name: V${APP_VER}
-          name: V${APP_VER}
-          make_latest: true
-          files: |
-            release-assets/family-requests-latest.apk
-            release-assets/latest.json
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
+    uses: softprops/action-gh-release@v2
+    with:
+      tag_name: V${{ steps.ver.outputs.version }}
+      name: V${{ steps.ver.outputs.version }}
+      make_latest: true
+      files: |
+        release-assets/family-requests-latest.apk
+        release-assets/latest.json
