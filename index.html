@@ -589,6 +589,7 @@
     <div class="modal-card">
       <h3 id="updateModalTitle">يتوفر تحديث جديد للتطبيق</h3>
       <p id="updateModalDesc">الإصدار الجديد جاهز للتنزيل عبر الرابط الثابت.</p>
+      <div id="updateErrorHint" class="hint hidden" style="color: var(--danger); font-weight: 700;"></div>
       <div id="updateProgressBox" class="hidden">
         <div class="dl-progress-wrap">
           <div id="updateProgressFill" class="dl-progress-fill"></div>
@@ -1391,7 +1392,9 @@
       }
 
       function downloadUpdateWithProgress() {
-        const targetUrl = pendingUpdateInfo.apkUrl || UPDATE_CONFIG.latestApkUrl;
+        const targetUrl = `${pendingUpdateInfo.apkUrl || UPDATE_CONFIG.latestApkUrl}?t=${Date.now()}`;
+        const errHint = document.getElementById('updateErrorHint');
+        if (errHint) { errHint.textContent = ''; errHint.classList.add('hidden'); }
         el.updateProgressBox?.classList.remove('hidden');
         el.startUpdateBtn.disabled = true;
         setUpdateProgress(5, 'جارٍ الاتصال بالرابط الثابت...');
@@ -1436,12 +1439,34 @@
         }
       }
 
+      async function fetchManifestText(manifestUrl) {
+        const bustedUrl = `${manifestUrl}${manifestUrl.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        try {
+          const res = await fetch(bustedUrl, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.text();
+        } catch (fetchErr) {
+          if (typeof XMLHttpRequest === 'undefined') throw fetchErr;
+          return await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', bustedUrl, true);
+            xhr.timeout = 15000;
+            xhr.onload = () => {
+              if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
+              else reject(new Error(`XHR ${xhr.status}`));
+            };
+            xhr.onerror = () => reject(new Error(`XHR network error (${xhr.status || 0})`));
+            xhr.ontimeout = () => reject(new Error('XHR timeout'));
+            xhr.send();
+          });
+        }
+      }
+
       async function checkForAppUpdate() {
         if (!UPDATE_CONFIG.manifestUrl) return;
         try {
-          const res = await fetch(`${UPDATE_CONFIG.manifestUrl}?t=${Date.now()}`, { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
+          const raw = await fetchManifestText(UPDATE_CONFIG.manifestUrl);
+          const data = JSON.parse(raw);
           if (data?.version && compareVersions(data.version, APP_VERSION) > 0) {
             openUpdatePrompt({
               version: data.version,
@@ -1456,7 +1481,15 @@
               }
             }
           }
-        } catch {}
+        } catch (err) {
+          const msg = err?.message || String(err);
+          console.warn('Update check failed:', msg);
+          const errHint = document.getElementById('updateErrorHint');
+          if (errHint) {
+            errHint.textContent = `تعذر التحقق من التحديث: ${msg}`;
+            errHint.classList.remove('hidden');
+          }
+        }
       }
 
       el.startUpdateBtn?.addEventListener('click', downloadUpdateWithProgress);
