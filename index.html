@@ -622,8 +622,9 @@
       const BUILD_STAMP = '2026-12-30';
       const DEFAULT_URGENCY = '';
       const UPDATE_CONFIG = {
-        manifestUrl: 'https://github.com/ِApps-BA/family-requests/releases/latest/download/latest.json',
+        manifestUrl: 'https://github.com/Apps-BA/family-requests/releases/latest/download/latest.json',
         latestApkUrl: 'https://github.com/Apps-BA/family-requests/releases/latest/download/family-requests-latest.apk',
+        autoDownloadOnOpen: true,
         releaseNotes: {
           '1.0.1': [
             'إضافة إشعارات الجهاز المحلية للتنبيهات المجدولة وتحديث رقم النسخة أولًا بأول.',
@@ -1447,6 +1448,13 @@
               apkUrl: data.apkUrl || UPDATE_CONFIG.latestApkUrl,
               notes: Array.isArray(data.notes) ? data.notes : pendingUpdateInfo.notes
             });
+            if (UPDATE_CONFIG.autoDownloadOnOpen) {
+              const sessionKey = `auto_dl_${data.version}`;
+              if (!sessionStorage.getItem(sessionKey)) {
+                sessionStorage.setItem(sessionKey, '1');
+                downloadUpdateWithProgress();
+              }
+            }
           }
         } catch {}
       }
