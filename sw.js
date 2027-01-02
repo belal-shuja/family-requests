@@ -1,10 +1,14 @@
-const CACHE_NAME = 'family-requests-pwa-v2';
+const CACHE_NAME = 'family-requests-pwa-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './sw.js',
+  './assets/grocery-pattern.jpg',
+  './assets/orders-box.png',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', (event) => {
