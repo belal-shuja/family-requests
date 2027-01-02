@@ -33,7 +33,7 @@
       background-size: 20px 20px;
       color: var(--text);
       line-height: 1.5;
-    }  
+    }
 
     .hidden { display: none !important; }
 
@@ -56,9 +56,12 @@
       position: relative;
       overflow: hidden;
       background-color: #0d5351;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><rect width='220' height='220' fill='%230d5351'/><g fill='none' stroke='%23e2e8f0' stroke-opacity='0.24' stroke-width='2'><rect x='18' y='24' width='36' height='46' rx='6' transform='rotate(-14 36 47)'/><circle cx='115' cy='42' r='16'/><path d='M165 26h34l-5 36h-24z' transform='rotate(12 182 44)'/><path d='M26 122h42v38H26z' transform='rotate(18 47 141)'/><ellipse cx='120' cy='125' rx='22' ry='13' transform='rotate(-22 120 125)'/><path d='M164 114l26-10 10 28-26 10z'/><rect x='84' y='172' width='48' height='28' rx='8' transform='rotate(9 108 186)'/><circle cx='190' cy='188' r='12'/></g><g fill='%23fef3c7' fill-opacity='0.14'><circle cx='80' cy='85' r='4'/><circle cx='152' cy='80' r='3'/><circle cx='44' cy='185' r='4'/></g></svg>");
-      background-repeat: repeat;
-      background-size: 220px 220px;
+      background-image:
+        linear-gradient(165deg, rgba(13, 83, 81, 0.72) 0%, rgba(10, 61, 60, 0.84) 100%),
+        url("./assets/grocery-pattern.jpg");
+      background-repeat: no-repeat, repeat;
+      background-size: cover, 280px auto;
+      background-position: center, top left;
     }
     .login-bg-image {
       position: fixed;
@@ -68,7 +71,7 @@
       object-fit: cover;
       object-position: center;
       z-index: 1;
-      opacity: 0.22;
+      opacity: 0.24;
       pointer-events: none;
     }
     #loginScreen::before {
@@ -77,8 +80,8 @@
       inset: 0;
       background: linear-gradient(
         165deg,
-        rgba(10, 61, 60, 0.25) 0%,
-        rgba(15, 23, 42, 0.42) 100%
+        rgba(10, 61, 60, 0.28) 0%,
+        rgba(15, 23, 42, 0.45) 100%
       );
       z-index: 2;
       pointer-events: none;
@@ -86,7 +89,7 @@
 
     .login-container {
       position: relative;
-      z-index: 2;
+      z-index: 3;
       width: 100%;
       max-width: 420px;
       background: rgba(255, 255, 255, 0.96);
@@ -341,9 +344,10 @@
   <div id="splashScreen" aria-label="شاشة البداية"></div>
 
   <section id="loginScreen" class="hidden">
-    <img id="loginBgImg" src="./assets/orders-box.png" alt="" class="login-bg-image" data-candidates="./assets/orders-box.png,assets/orders-box.png,./orders-box.png,./assets/login-bg.png,./assets/splash.png" />
+    <img id="loginBgImg" src="./assets/grocery-pattern.jpg" alt="" class="login-bg-image" data-candidates="./assets/grocery-pattern.jpg,assets/grocery-pattern.jpg,./assets/orders-box.png,./orders-box.png" />
     <form id="loginForm" class="login-container">
       <div class="login-header">
+        <img src="./assets/orders-box.png" alt="Family Requests" class="login-box-img" />
         <h1>Family Requests</h1>
         <p>اختر الحساب ثم أدخل كلمة المرور</p>
       </div>
@@ -376,7 +380,7 @@
         إغلاق التطبيق
       </button>
 
-      <div id="loginVersionBadge" class="login-version">الإصدار v1.0.0</div>
+      <div id="loginVersionBadge" class="login-version">الإصدار v1.0.1</div>
     </form>
   </section>
 
@@ -402,7 +406,6 @@
     </nav>
 
     <section id="requestsTab">
-
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
           <h3 style="margin: 0; border: 0; padding: 0;">قائمة الطلبات</h3>
@@ -1032,7 +1035,7 @@
           return { ok: false, error: `${label}: ${detail}` };
         }
       }
-      
+
       async function syncFromCloud() {
         const localCats = readJSON(STORAGE_KEYS.categories, DEFAULT_CATEGORIES);
         const localMembers = normalizeMembers(readJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS));
@@ -1059,7 +1062,7 @@
           const catsRows = catsRes.data || [];
           const membersRows = membersRes.data || [];
           const reqRows = reqRes.data || [];
-        
+
           const cats = catsRows.length ? catsRows.map((r) => r.name) : localCats;
           const members = membersRows.length ? normalizeMembers(membersRows) : localMembers;
           const reqs = reqRows.map((r) => ({
@@ -1467,8 +1470,6 @@
         img.addEventListener('error', tryNext);
       })();
 
-
-      // --- Batch 4: Device Notifications, Reminder Scheduler & Push Readiness ---
       function getPushConfig() {
         return readJSON(STORAGE_KEYS.pushConfig, { enabled: false, token: '', provider: 'web-push/capacitor-ready' });
       }
@@ -1555,70 +1556,28 @@
         return false;
       }
 
-      function bindCapacitorPushListeners() {
-        const capPush = window.Capacitor?.Plugins?.PushNotifications;
-        if (!capPush || typeof capPush.addListener !== 'function' || window.__familyPushBound) return;
-        window.__familyPushBound = true;
-
-        capPush.addListener('registration', async (tokenObj) => {
-          const realToken = tokenObj?.value || '';
-          if (!realToken) return;
-          const prev = getPushConfig();
-          savePushConfig({ ...prev, enabled: true, token: realToken, provider: 'fcm-capacitor', updatedAt: new Date().toISOString() });
-          await registerPushTokenCloud(realToken);
-        });
-
-        capPush.addListener('registrationError', (err) => {
-          const prev = getPushConfig();
-          savePushConfig({ ...prev, enabled: false, lastError: formatErrorDetail(err), updatedAt: new Date().toISOString() });
-        });
-
-        capPush.addListener('pushNotificationReceived', (notif) => {
-          const title = notif?.title || 'Family Requests';
-          const body = notif?.body || 'وصلك تنبيه جديد.';
-          sendDeviceNotification(title, body, notif?.id || 'push-recv');
-        });
-      }
-
-      async function registerPushTokenCloud(token) {
-        if (!cloudEnabled || !token) return;
-        try {
-          const owner = currentUser?.name || 'unknown';
-          await sbRequest('push_tokens?on_conflict=token', {
-            method: 'POST',
-            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-            body: JSON.stringify([{
-              token,
-              member_name: owner,
-              app_version: APP_VERSION,
-              platform: window.Capacitor?.getPlatform?.() || 'web',
-              updated_at: new Date().toISOString()
-            }])
-          });
-        } catch {}
-      }
-
       async function enablePushAndNotifications() {
-  let localGranted = false;
-  try {
-    localGranted = await ensureLocalNotificationPermission(true);
-  } catch {}
+        let localGranted = false;
+        try {
+          localGranted = await ensureLocalNotificationPermission(true);
+        } catch {}
 
-  const existing = getPushConfig();
-  savePushConfig({
-    enabled: localGranted || true,
-    token: existing.token || '',
-    provider: 'local-notifications',
-    updatedAt: new Date().toISOString()
-  });
+        const existing = getPushConfig();
+        savePushConfig({
+          enabled: localGranted || true,
+          token: existing.token || '',
+          provider: 'local-notifications',
+          updatedAt: new Date().toISOString()
+        });
 
-  if (localGranted) {
-    await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
-    alert('تم تفعيل إشعارات الجهاز المحلية بنجاح.');
-  } else {
-    alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام فعّلها من إعدادات التطبيق.');
-  }
-}
+        if (localGranted) {
+          await sendDeviceNotification('Family Requests', 'تم تفعيل إشعارات الجهاز بنجاح.', 'push-ready');
+          alert('تم تفعيل إشعارات الجهاز المحلية بنجاح.');
+        } else {
+          alert('تم تفعيل التنبيهات داخل التطبيق؛ ولمنح إشعارات شريط النظام فعّلها من إعدادات التطبيق.');
+        }
+      }
+
       function checkDueReminders() {
         const cfg = getPushConfig();
         if (!cfg.enabled) return;
