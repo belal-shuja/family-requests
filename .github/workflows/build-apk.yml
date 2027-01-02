@@ -2,11 +2,23 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      app_version:
+        description: "App version (e.g. 1.0.2 or 1.0.3)"
+        required: true
+        default: "1.0.2"
+      publish_release:
+        description: "Publish/update GitHub Release (true/false)"
+        required: false
+        default: "true"
   push:
     branches:
       - main
     paths-ignore:
       - ".github/**"
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -17,6 +29,42 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Resolve app version
+        id: ver
+        run: |
+          VER="${{ github.event.inputs.app_version }}"
+          if [ -z "$VER" ]; then
+            VER="1.0.2"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "Resolved APP_VERSION=${VER}"
+
+      - name: Sync APP_VERSION in index.html
+        env:
+          APP_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          from pathlib import Path
+
+          ver = os.environ["APP_VER"]
+          p = Path("index.html")
+          text = p.read_text(encoding="utf-8")
+
+          # عدّل النمط إذا كان تعريف النسخة في index.html باسم مختلف
+          new_text, count = re.subn(
+              r'(APP_VERSION\s*[:=]\s*["\'])[^"\']+(["\'])',
+              rf'\g<1>{ver}\g<2>',
+              text,
+              count=1,
+          )
+          if count == 0:
+              raise SystemExit("Could not find APP_VERSION in index.html")
+
+          p.write_text(new_text, encoding="utf-8")
+          print(f"Updated index.html APP_VERSION to {ver}")
+          EOF
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -145,17 +193,24 @@ jobs:
           print("Updated all mipmap icons cleanly.")
           EOF
 
-      - name: Bump versionCode in build.gradle
-        run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          p = Path("android/app/build.gradle")
-          text = p.read_text(encoding="utf-8")
-          text = text.replace("versionCode 1", f"versionCode {__import__('os').environ.get('GITHUB_RUN_NUMBER', '1')}", 1)
-          p.write_text(text, encoding="utf-8")
-          EOF
+      - name: Bump versionCode and versionName in build.gradle
         env:
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          APP_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle")
+          text = p.read_text(encoding="utf-8")
+          run_num = os.environ.get("GITHUB_RUN_NUMBER", "1")
+          ver = os.environ["APP_VER"]
+
+          text = text.replace("versionCode 1", f"versionCode {run_num}", 1)
+          text = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver}"', text, count=1)
+          p.write_text(text, encoding="utf-8")
+          EOF
 
       - name: Build Debug APK
         run: |
@@ -168,3 +223,34 @@ jobs:
         with:
           name: family-requests-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Prepare release assets (APK + latest.json)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
+        env:
+          APP_VER: ${{ steps.ver.outputs.version }}
+        run: |
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/family-requests-latest.apk
+          cat > release-assets/latest.json <<EOF
+          {
+            "version": "${APP_VER}",
+            "apkUrl": "https://github.com/Apps-BA/family-requests/releases/latest/download/family-requests-latest.apk",
+            "notes": [
+              "Automated release v${APP_VER}"
+            ]
+          }
+          EOF
+          cat release-assets/latest.json
+
+      - name: Publish to GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
+        uses: softprops/action-gh-release@v2
+        env:
+          APP_VER: ${{ steps.ver.outputs.version }}
+        with:
+          tag_name: V${APP_VER}
+          name: V${APP_VER}
+          make_latest: true
+          files: |
+            release-assets/family-requests-latest.apk
+            release-assets/latest.json
