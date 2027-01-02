@@ -59,6 +59,7 @@ jobs:
           if count == 0:
               raise SystemExit("APP_VERSION not found in index.html")
           p.write_text(new_text, encoding="utf-8")
+          print(f"Updated APP_VERSION to {ver}")
           EOF
 
       - name: Setup Node.js
@@ -221,16 +222,41 @@ jobs:
         env:
           APP_VER: ${{ steps.ver.outputs.version }}
         run: |
-          mkdir -p release-assets
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-assets/family-requests-latest.apk
-          cat > release-assets/latest.json <<EOF
-          {
-            "version": "${APP_VER}",
-            "apkUrl": "https://github.com/Apps-BA/family-requests/releases/latest/download/family-requests-latest.apk",
-            "notes": [
-              "Automated release v${APP_VER}"
-            ]
+          python3 - <<'EOF'
+          import hashlib, json, os, shutil, zipfile
+          from pathlib import Path
+
+          ver = os.environ["APP_VER"]
+          out_dir = Path("release-assets")
+          out_dir.mkdir(parents=True, exist_ok=True)
+
+          apk_src = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          apk_dst = out_dir / "family-requests-latest.apk"
+          shutil.copy2(apk_src, apk_dst)
+
+          bundle_dst = out_dir / "web-bundle.zip"
+          www_dir = Path("www")
+          with zipfile.ZipFile(bundle_dst, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for file_path in sorted(www_dir.rglob("*")):
+                  if file_path.is_file():
+                      zf.write(file_path, arcname=file_path.relative_to(www_dir).as_posix())
+
+          bundle_sha256 = hashlib.sha256(bundle_dst.read_bytes()).hexdigest()
+
+          manifest = {
+              "version": ver,
+              "apkUrl": "https://github.com/Apps-BA/family-requests/releases/latest/download/family-requests-latest.apk",
+              "bundleUrl": "https://github.com/Apps-BA/family-requests/releases/latest/download/web-bundle.zip",
+              "bundleSha256": bundle_sha256,
+              "notes": [
+                  f"Automated release v{ver}"
+              ],
           }
+          (out_dir / "latest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Prepared release assets for v{ver} (bundleSha256={bundle_sha256})")
           EOF
 
       - name: Publish to GitHub Release
@@ -242,4 +268,5 @@ jobs:
           make_latest: true
           files: |
             release-assets/family-requests-latest.apk
+            release-assets/web-bundle.zip
             release-assets/latest.json
