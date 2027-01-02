@@ -6,7 +6,7 @@ on:
       app_version:
         description: "App version (e.g. 1.0.2 or 1.0.3)"
         required: true
-        default: "1.0.2"
+        default: "1.0.3"
       publish_release:
         description: "Publish/update GitHub Release (true/false)"
         required: false
@@ -35,10 +35,9 @@ jobs:
         run: |
           VER="${{ github.event.inputs.app_version }}"
           if [ -z "$VER" ]; then
-            VER="1.0.2"
+            VER="1.0.3"
           fi
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
-          echo "Resolved APP_VERSION=${VER}"
 
       - name: Sync APP_VERSION in index.html
         env:
@@ -51,19 +50,15 @@ jobs:
           ver = os.environ["APP_VER"]
           p = Path("index.html")
           text = p.read_text(encoding="utf-8")
-
-          # عدّل النمط إذا كان تعريف النسخة في index.html باسم مختلف
           new_text, count = re.subn(
-              r'(APP_VERSION\s*[:=]\s*["\'])[^"\']+(["\'])',
-              rf'\g<1>{ver}\g<2>',
+              r"(APP_VERSION\s*=\s*['\"])[^'\"]+(['\"])",
+              rf"\g<1>{ver}\g<2>",
               text,
               count=1,
           )
           if count == 0:
-              raise SystemExit("Could not find APP_VERSION in index.html")
-
+              raise SystemExit("APP_VERSION not found in index.html")
           p.write_text(new_text, encoding="utf-8")
-          print(f"Updated index.html APP_VERSION to {ver}")
           EOF
 
       - name: Setup Node.js
@@ -85,7 +80,6 @@ jobs:
           for d in css js assets data; do
             [ -d "$d" ] && cp -r "$d" www/ || true
           done
-          ls -la www
 
       - name: Initialize Capacitor Android project
         run: |
@@ -151,7 +145,6 @@ jobs:
               )
 
           manifest.write_text(text, encoding="utf-8")
-          print("Updated AndroidManifest.xml and network_security_config.xml")
           EOF
 
       - name: Apply app launcher icon from assets/orders-box.png
@@ -190,7 +183,6 @@ jobs:
                   p = anydpi / xml_name
                   if p.exists():
                       p.unlink()
-          print("Updated all mipmap icons cleanly.")
           EOF
 
       - name: Bump versionCode and versionName in build.gradle
@@ -206,7 +198,6 @@ jobs:
           text = p.read_text(encoding="utf-8")
           run_num = os.environ.get("GITHUB_RUN_NUMBER", "1")
           ver = os.environ["APP_VER"]
-
           text = text.replace("versionCode 1", f"versionCode {run_num}", 1)
           text = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver}"', text, count=1)
           p.write_text(text, encoding="utf-8")
@@ -224,7 +215,7 @@ jobs:
           name: family-requests-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Prepare release assets (APK + latest.json)
+      - name: Prepare release assets
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
         env:
           APP_VER: ${{ steps.ver.outputs.version }}
@@ -240,7 +231,6 @@ jobs:
             ]
           }
           EOF
-          cat release-assets/latest.json
 
       - name: Publish to GitHub Release
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_release == 'true' }}
